@@ -1,10 +1,12 @@
 import React, { useState } from 'react';
+import { ChevronRight, ChevronLeft, GripVertical } from 'lucide-react';
 import { CATALOG, TRAY_KINDS } from '../data/catalog';
 import { getImage } from '../data/images';
 import type { ComponentKind } from '../types/sim';
 
 interface ComponentTrayProps {
   pendingPlaceKind: ComponentKind | null;
+  isLight: boolean;
   onPickKind: (kind: ComponentKind | null) => void;
 }
 
@@ -21,40 +23,72 @@ const CATEGORIES = [
 
 export const ComponentTray: React.FC<ComponentTrayProps> = ({
   pendingPlaceKind,
+  isLight,
   onPickKind,
 }) => {
   const [catFilter, setCatFilter] = useState<(typeof CATEGORIES)[number]['id']>('all');
+  const [collapsed, setCollapsed] = useState(() =>
+    typeof window !== 'undefined' ? window.innerWidth < 640 : false
+  );
 
   const items = TRAY_KINDS.map((k) => CATALOG[k]).filter(
     (item) => catFilter === 'all' || item.category === catFilter
   );
 
+  const panelCls = isLight ? 'glass-panel-light text-slate-900' : 'glass-panel text-slate-100';
+
+  if (collapsed) {
+    return (
+      <button
+        onClick={() => setCollapsed(false)}
+        className={`${panelCls} rounded-2xl px-3 py-2.5 flex items-center gap-1.5 text-sm font-bold shadow-lg`}
+      >
+        <ChevronRight className="w-4 h-4" />
+        القطع
+      </button>
+    );
+  }
+
   return (
-    <div className="glass-panel rounded-2xl p-2 flex flex-col gap-1.5 w-full max-w-5xl mx-auto">
+    <div className={`${panelCls} rounded-2xl p-2.5 flex flex-col gap-2 w-60 max-h-[68vh] shadow-xl`}>
+      <div className="flex items-center justify-between px-1">
+        <span className="text-sm font-bold">مكتبة القطع</span>
+        <button
+          onClick={() => setCollapsed(true)}
+          className={`p-1 rounded-lg ${isLight ? 'hover:bg-slate-200' : 'hover:bg-white/10'}`}
+          title="طي القائمة"
+        >
+          <ChevronLeft className="w-4 h-4" />
+        </button>
+      </div>
+
       {/* Category pills */}
-      <div className="flex items-center gap-1 overflow-x-auto no-scrollbar px-1">
+      <div className="flex flex-wrap gap-1">
         {CATEGORIES.map((c) => (
           <button
             key={c.id}
             onClick={() => setCatFilter(c.id)}
-            className={`px-2.5 py-0.5 rounded-full text-[11px] font-medium shrink-0 transition ${
+            className={`px-2 py-0.5 rounded-full text-xs font-semibold transition ${
               catFilter === c.id
-                ? 'bg-sky-500 text-white'
-                : 'bg-white/5 text-slate-300 hover:bg-white/15'
+                ? 'bg-sky-600 text-white'
+                : isLight
+                ? 'bg-slate-200/80 text-slate-700 hover:bg-slate-300'
+                : 'bg-white/10 text-slate-300 hover:bg-white/20'
             }`}
           >
             {c.label}
           </button>
         ))}
-        {pendingPlaceKind && (
-          <span className="mr-auto text-[11px] text-amber-300 px-2 shrink-0">
-            دوس على الأرض للوضع — كليك يمين للإلغاء
-          </span>
-        )}
       </div>
 
-      {/* Horizontal scrollable tray with realistic photos */}
-      <div className="flex items-stretch gap-2 overflow-x-auto no-scrollbar pb-0.5">
+      {pendingPlaceKind && (
+        <div className="text-xs font-medium text-amber-600 bg-amber-100/90 px-2 py-1 rounded-lg">
+          دوس على الأرض للوضع — كليك يمين للإلغاء
+        </div>
+      )}
+
+      {/* Large clean cards: Photo + Arabic Name ONLY (no duplicated truncated English) */}
+      <div className="overflow-y-auto space-y-1.5 pl-0.5">
         {items.map((item) => {
           const isPicked = pendingPlaceKind === item.kind;
           const imgSrc = getImage(item.imageKey);
@@ -68,25 +102,23 @@ export const ComponentTray: React.FC<ComponentTrayProps> = ({
               }}
               onClick={() => onPickKind(isPicked ? null : item.kind)}
               title={item.oneLineAr}
-              className={`flex items-center gap-2 px-2 py-1.5 rounded-xl border shrink-0 text-right transition-all cursor-grab active:cursor-grabbing ${
+              className={`w-full flex items-center gap-2.5 p-2 rounded-xl border text-right transition cursor-grab active:cursor-grabbing ${
                 isPicked
-                  ? 'bg-sky-500/30 border-sky-400 ring-2 ring-sky-400/50'
+                  ? 'bg-sky-500/20 border-sky-500 ring-2 ring-sky-400/50'
+                  : isLight
+                  ? 'bg-white/80 border-slate-200 hover:bg-white'
                   : 'bg-white/5 border-white/10 hover:bg-white/15'
               }`}
             >
+              <GripVertical className="w-3.5 h-3.5 opacity-40 shrink-0" />
               <img
                 src={imgSrc}
                 alt={item.enTerm}
-                className="w-10 h-10 rounded-lg object-cover bg-slate-800 shrink-0 border border-white/10"
+                className="w-10 h-10 rounded-lg object-cover bg-slate-200 shrink-0 border border-black/10"
               />
-              <div className="leading-tight w-[135px] min-w-0 text-right">
-                <div className="text-xs font-semibold text-white truncate">
-                  {item.arName}
-                </div>
-                <div className="text-[10px] text-sky-300 truncate ltr-term block w-full text-left">
-                  {item.enTerm}
-                </div>
-              </div>
+              <span className="text-sm font-semibold leading-snug flex-1">
+                {item.arName}
+              </span>
             </button>
           );
         })}

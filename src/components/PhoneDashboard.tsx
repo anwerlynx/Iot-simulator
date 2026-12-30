@@ -21,99 +21,92 @@ export const PhoneDashboard: React.FC<PhoneDashboardProps> = ({
   const sensors = nodes.filter((n) => CATALOG[n.kind].isSensor);
   const actuators = nodes.filter((n) => CATALOG[n.kind].isActuator);
   const gateways = nodes.filter((n) => CATALOG[n.kind].isGateway);
-  const hasIntruder = nodes.some((n) => n.kind === 'intruder') &&
-    gateways.some((g) => !g.authEnabled);
+  const hasIntruder =
+    nodes.some((n) => n.kind === 'intruder') && gateways.some((g) => !g.authEnabled);
 
   const connectedToPhone = journey.completeEndToEnd && !internetCut;
   const firstSensor = sensors[0];
 
   const jsonPayload = firstSensor
-    ? JSON.stringify(
-        {
-          device: firstSensor.id,
-          val: Math.round(firstSensor.readingValue),
-          bat: Math.round(firstSensor.batteryPct),
-        },
-        null,
-        0
-      )
+    ? JSON.stringify({
+        device: firstSensor.id,
+        val: Math.round(firstSensor.readingValue),
+        bat: Math.round(firstSensor.batteryPct),
+      })
     : '{}';
 
   return (
-    <div className="ui-modal-layer fixed inset-0 bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4">
-      <div className="w-full max-w-sm rounded-[2rem] bg-slate-900 border-4 border-slate-700 shadow-2xl overflow-hidden flex flex-col max-h-[85vh]">
-        {/* Phone Notch Header */}
-        <div className="bg-slate-800 px-4 py-3 flex items-center justify-between border-b border-white/10">
+    <div className="ui-modal-layer fixed inset-0 bg-slate-950/50 backdrop-blur-sm flex items-center justify-center p-4">
+      <div className="w-full max-w-sm rounded-[2rem] bg-white text-slate-900 border-4 border-slate-800 shadow-2xl overflow-hidden flex flex-col max-h-[86vh]">
+        {/* Phone Header */}
+        <div className="bg-slate-900 text-white px-4 py-3 flex items-center justify-between">
           <div className="flex items-center gap-2">
-            <Smartphone className="w-4 h-4 text-sky-400" />
-            <span className="text-sm font-bold text-white">تطبيق الموبايل</span>
+            <Smartphone className="w-5 h-5 text-sky-400" />
+            <span className="text-base font-bold">تطبيق الموبايل</span>
           </div>
           <div className="flex items-center gap-2">
             {connectedToPhone ? (
-              <span className="flex items-center gap-1 text-[11px] text-emerald-400">
-                <Wifi className="w-3.5 h-3.5" /> متصل
+              <span className="flex items-center gap-1 text-xs text-emerald-400 font-semibold">
+                <Wifi className="w-4 h-4" /> متصل بالسحابة
               </span>
             ) : (
-              <span className="flex items-center gap-1 text-[11px] text-red-400">
-                <WifiOff className="w-3.5 h-3.5" /> غير متصل
+              <span className="flex items-center gap-1 text-xs text-amber-400 font-semibold">
+                <WifiOff className="w-4 h-4" /> غير متصل
               </span>
             )}
-            <button onClick={onClose} className="p-1 rounded-full bg-white/10 text-slate-300">
+            <button onClick={onClose} className="p-1 rounded-full bg-white/10 text-slate-300 hover:text-white">
               <X className="w-4 h-4" />
             </button>
           </div>
         </div>
 
         {/* Body */}
-        <div className="p-4 overflow-y-auto space-y-3 text-xs">
+        <div className="p-4 overflow-y-auto space-y-3 text-sm">
           {!connectedToPhone && (
-            <div className="p-3 rounded-xl bg-amber-500/15 border border-amber-400/30 text-amber-200">
-              <div className="font-bold mb-0.5">القراءات مش واصلة للموبايل لسه</div>
-              <div className="text-[11px] opacity-90">{journey.stopReasonAr}</div>
+            <div className="p-3 rounded-xl bg-amber-50 border border-amber-300 text-amber-900">
+              <div className="font-bold">القراءة لم تصل السحابة بعد</div>
+              <div className="text-xs mt-1">{journey.stopReasonAr}</div>
             </div>
           )}
 
           {hasIntruder && (
-            <div className="p-2.5 rounded-xl bg-red-500/20 border border-red-400/40 text-red-200 flex items-center gap-2">
-              <AlertTriangle className="w-4 h-4 text-red-400 shrink-0" />
-              <span>تنبيه أمان: جهاز دخيل يحاول الوصول للشبكة!</span>
+            <div className="p-3 rounded-xl bg-red-50 border border-red-300 text-red-900 flex items-center gap-2">
+              <AlertTriangle className="w-5 h-5 text-red-600 shrink-0" />
+              <span className="text-xs font-semibold">تنبيه أمان: جهاز دخيل يحاول الوصول للشبكة!</span>
             </div>
           )}
 
-          {/* Live Sensor Readings */}
+          {/* Live Sensor Readings (never "--") */}
           <div className="space-y-2">
-            <div className="text-[11px] font-semibold text-slate-400">القراءات الحية (MQTT Subscribe)</div>
+            <div className="text-xs font-bold text-slate-500">القراءات الحية</div>
             {sensors.length === 0 ? (
-              <div className="text-slate-500 p-2">مفيش حساسات في المشهد.</div>
+              <div className="text-slate-500 p-2">لا توجد حساسات في المشهد.</div>
             ) : (
               sensors.map((s) => {
                 const isAlert = s.readingValue < s.threshold && s.kind === 'soil_sensor';
                 return (
                   <div
                     key={s.id}
-                    className="p-2.5 rounded-xl bg-white/5 border border-white/10 flex items-center justify-between"
+                    className="p-3 rounded-xl bg-slate-100 border border-slate-200 flex items-center justify-between"
                   >
                     <div>
-                      <div className="font-semibold text-white">{s.label}</div>
-                      <div className="text-[10px] text-slate-400 flex items-center gap-1 mt-0.5">
-                        <Battery className="w-3 h-3" /> {Math.round(s.batteryPct)}%
+                      <div className="font-bold text-slate-900">{s.label}</div>
+                      <div className="text-xs text-slate-600 flex items-center gap-1.5 mt-0.5">
+                        <Battery className="w-3.5 h-3.5" /> {Math.round(s.batteryPct)}%
+                        <span className="text-[11px] px-1.5 py-0.5 rounded bg-slate-200 text-slate-700">
+                          {connectedToPhone ? 'سحابة' : 'قياس محلي'}
+                        </span>
                       </div>
                     </div>
                     <div className="text-left">
                       <div
-                        className={`text-base font-bold ltr-term ${
-                          !connectedToPhone
-                            ? 'text-slate-500'
-                            : isAlert
-                            ? 'text-amber-400'
-                            : 'text-emerald-400'
+                        className={`text-lg font-bold ltr-term ${
+                          isAlert ? 'text-amber-600' : 'text-emerald-600'
                         }`}
                       >
-                        {connectedToPhone ? `${Math.round(s.readingValue)}%` : '--'}
+                        {Math.round(s.readingValue)}%
                       </div>
-                      {connectedToPhone && isAlert && (
-                        <div className="text-[10px] text-amber-300">تحتاج ري!</div>
-                      )}
+                      {isAlert && <div className="text-xs text-amber-700 font-semibold">تحتاج ري!</div>}
                     </div>
                   </div>
                 );
@@ -124,29 +117,29 @@ export const PhoneDashboard: React.FC<PhoneDashboardProps> = ({
           {/* Actuator Controls */}
           {actuators.length > 0 && (
             <div className="space-y-2">
-              <div className="text-[11px] font-semibold text-slate-400">التحكم في المشغّلات (Actuators)</div>
+              <div className="text-xs font-bold text-slate-500">التحكم في المشغّلات</div>
               {actuators.map((act) => (
                 <button
                   key={act.id}
                   disabled={!connectedToPhone}
                   onClick={() => onToggleActuator(act.id)}
-                  className={`w-full p-2.5 rounded-xl border flex items-center justify-between transition ${
+                  className={`w-full p-3 rounded-xl border flex items-center justify-between transition font-semibold ${
                     !connectedToPhone
-                      ? 'bg-white/5 border-white/5 text-slate-500 cursor-not-allowed'
+                      ? 'bg-slate-100 border-slate-200 text-slate-400 cursor-not-allowed'
                       : act.actuatorOn
-                      ? 'bg-emerald-500/25 border-emerald-400/50 text-emerald-100'
-                      : 'bg-white/10 border-white/15 text-white hover:bg-white/15'
+                      ? 'bg-emerald-600 border-emerald-700 text-white'
+                      : 'bg-white border-slate-300 text-slate-900 hover:bg-slate-50'
                   }`}
                 >
-                  <span className="flex items-center gap-2 font-semibold">
+                  <span className="flex items-center gap-2">
                     {act.kind === 'valve' || act.kind === 'pump' ? (
-                      <Droplets className="w-4 h-4 text-sky-400" />
+                      <Droplets className="w-4 h-4" />
                     ) : (
-                      <Power className="w-4 h-4 text-amber-400" />
+                      <Power className="w-4 h-4" />
                     )}
                     {act.label}
                   </span>
-                  <span className="px-2 py-0.5 rounded-full text-[11px] bg-black/30">
+                  <span className="px-2.5 py-0.5 rounded-full text-xs bg-black/15">
                     {act.actuatorOn ? 'شغال (ON)' : 'مقفول (OFF)'}
                   </span>
                 </button>
@@ -154,15 +147,10 @@ export const PhoneDashboard: React.FC<PhoneDashboardProps> = ({
             </div>
           )}
 
-          {/* MQTT JSON Preview */}
           {connectedToPhone && (
-            <div className="p-2.5 rounded-xl bg-slate-950 border border-white/10 space-y-1">
-              <div className="text-[10px] text-sky-400 font-semibold ltr-term">
-                MQTT Topic: iot/telemetry/live
-              </div>
-              <pre className="text-[10px] text-emerald-300 ltr-term overflow-x-auto">
-                {jsonPayload}
-              </pre>
+            <div className="p-3 rounded-xl bg-slate-900 text-white space-y-1">
+              <div className="text-xs text-sky-400 font-semibold ltr-term">MQTT: iot/telemetry/live</div>
+              <pre className="text-xs text-emerald-300 ltr-term overflow-x-auto">{jsonPayload}</pre>
             </div>
           )}
         </div>
