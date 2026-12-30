@@ -634,6 +634,7 @@ export const App: React.FC = () => {
         pendingPlaceKind={pendingPlaceKind}
         showCoverage={showCoverage}
         internetCut={internetCut}
+        connectedActuatorIds={journey.connectedActuatorIds}
         sparkBurst={sparkBurst}
         onSelectNode={handleSelectNode}
         onMoveNode={handleMoveNode}
@@ -834,11 +835,11 @@ export const App: React.FC = () => {
         </div>
       )}
 
-      {/* BOTTOM-CENTER CONTEXTUAL ACTION BAR (Selected Piece OR "دلوقتي اعمل كذا") */}
+      {/* BOTTOM-CENTER: Selected Piece Bar (when selected) + Always-Visible Single Guidance Bar */}
       {!pendingCutLinkId && (
-        <div className="ui-hud-layer fixed bottom-2.5 left-1/2 -translate-x-1/2 w-[calc(100vw-16px)] sm:w-auto max-w-2xl pointer-events-auto">
-          {selectedNode ? (
-            <div className={`${panelCls} rounded-2xl px-3 sm:px-4 py-2 flex items-center gap-2 sm:gap-3 shadow-xl overflow-x-auto no-scrollbar`}>
+        <div className="ui-hud-layer fixed bottom-2.5 left-1/2 -translate-x-1/2 w-[calc(100vw-16px)] sm:w-auto max-w-3xl pointer-events-auto flex flex-col items-center gap-1.5">
+          {selectedNode && (
+            <div className={`${panelCls} rounded-2xl px-3 sm:px-4 py-1.5 flex items-center gap-2 sm:gap-3 shadow-xl overflow-x-auto no-scrollbar max-w-full`}>
               <div className="pl-2 sm:pl-3 border-l border-current/15 shrink-0">
                 <div className="text-sm font-bold">{selectedNode.label}</div>
               </div>
@@ -878,32 +879,33 @@ export const App: React.FC = () => {
                 <Trash2 className="w-4 h-4" />
               </button>
             </div>
-          ) : (
-            <div className={`${panelCls} rounded-2xl px-3 sm:px-4 py-2 flex items-center gap-2 sm:gap-3 shadow-xl border-r-4 border-r-sky-500`}>
-              <Sparkles className="w-5 h-5 text-sky-500 shrink-0" />
-              <div className="text-xs sm:text-sm font-semibold flex-1 min-w-0">
-                <span className="text-sky-600 font-bold ml-1.5">دلوقتي اعمل كذا:</span>
-                {advice.textAr}
-                {showHint && <div className="text-xs text-amber-700 mt-0.5">{advice.hintAr}</div>}
-              </div>
-              <button
-                onClick={() => setShowHint((v) => !v)}
-                className="px-2.5 py-1 rounded-xl bg-amber-500/20 text-amber-700 text-xs font-bold flex items-center gap-1 shrink-0"
-              >
-                <Lightbulb className="w-3.5 h-3.5" />
-                تلميح
-              </button>
-              {advice.actionType !== 'done' && (
-                <button
-                  onClick={handleDoItForMe}
-                  className="px-3 py-1.5 rounded-xl bg-sky-600 hover:bg-sky-500 text-white text-xs sm:text-sm font-bold flex items-center gap-1 shrink-0"
-                >
-                  <Wand2 className="w-4 h-4" />
-                  اعملها لي
-                </button>
-              )}
-            </div>
           )}
+
+          {/* Always-visible single guidance bar */}
+          <div className={`${panelCls} rounded-2xl px-3 sm:px-4 py-2 flex items-center gap-2 sm:gap-3 shadow-xl border-r-4 border-r-sky-500 max-w-full`}>
+            <Sparkles className="w-5 h-5 text-sky-500 shrink-0" />
+            <div className="text-xs sm:text-sm font-semibold flex-1 min-w-0">
+              <span className="text-sky-600 font-bold ml-1.5">دلوقتي اعمل كذا:</span>
+              {advice.textAr}
+              {showHint && <div className="text-xs text-amber-700 mt-0.5">{advice.hintAr}</div>}
+            </div>
+            <button
+              onClick={() => setShowHint((v) => !v)}
+              className="px-2.5 py-1 rounded-xl bg-amber-500/20 text-amber-700 text-xs font-bold flex items-center gap-1 shrink-0"
+            >
+              <Lightbulb className="w-3.5 h-3.5" />
+              تلميح
+            </button>
+            {advice.actionType !== 'done' && (
+              <button
+                onClick={handleDoItForMe}
+                className="px-3 py-1.5 rounded-xl bg-sky-600 hover:bg-sky-500 text-white text-xs sm:text-sm font-bold flex items-center gap-1 shrink-0"
+              >
+                <Wand2 className="w-4 h-4" />
+                اعملها لي
+              </button>
+            )}
+          </div>
         </div>
       )}
 
@@ -915,6 +917,12 @@ export const App: React.FC = () => {
           isLight={isLight}
           onClose={() => setDetailsOpenId(null)}
           onUpdate={(id, patch) => {
+            if (patch.radio) {
+              const target = nodes.find((n) => n.id === id);
+              if (target && target.radio !== patch.radio) {
+                addLog('info', `تغيير بروتوكول ${target.label} إلى ${patch.radio.toUpperCase()}`, patch.radio.toUpperCase());
+              }
+            }
             setNodes((prev) => prev.map((n) => (n.id === id ? { ...n, ...patch } : n)));
           }}
           onKickIntruder={(gwId, intruderId) => {
@@ -1023,6 +1031,7 @@ export const App: React.FC = () => {
         <MissionsModal
           missions={ENVIRONMENTS[envId].missions}
           completedIds={completedMissions}
+          journey={journey}
           sandboxMode={sandboxMode}
           onToggleSandbox={() => setSandboxMode((v) => !v)}
           onClose={() => setShowMissions(false)}

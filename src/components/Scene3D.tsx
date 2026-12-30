@@ -31,6 +31,7 @@ interface Scene3DProps {
   pendingPlaceKind: ComponentKind | null;
   showCoverage: boolean;
   internetCut: boolean;
+  connectedActuatorIds: string[];
   sparkBurst: SparkBurst | null;
   onSelectNode: (id: string | null, shiftKey?: boolean) => void;
   onMoveNode: (id: string, x: number, z: number) => void;
@@ -70,6 +71,7 @@ export const Scene3D: React.FC<Scene3DProps> = ({
   pendingPlaceKind,
   showCoverage,
   internetCut,
+  connectedActuatorIds,
   sparkBurst,
   onSelectNode,
   onMoveNode,
@@ -93,6 +95,7 @@ export const Scene3D: React.FC<Scene3DProps> = ({
     pendingPlaceKind,
     showCoverage,
     internetCut,
+    connectedActuatorIds,
     onSelectNode,
     onMoveNode,
     onMoveEnd,
@@ -111,6 +114,7 @@ export const Scene3D: React.FC<Scene3DProps> = ({
     pendingPlaceKind,
     showCoverage,
     internetCut,
+    connectedActuatorIds,
     onSelectNode,
     onMoveNode,
     onMoveEnd,
@@ -215,12 +219,12 @@ export const Scene3D: React.FC<Scene3DProps> = ({
       new THREE.MeshBasicMaterial({
         map: covTex,
         transparent: true,
-        opacity: 0.48,
+        opacity: 0.62,
         depthWrite: false,
       })
     );
     covPlane.rotation.x = -Math.PI / 2;
-    covPlane.position.y = 0.05;
+    covPlane.position.y = 0.08;
     covPlane.visible = false;
     scene.add(covPlane);
     coverageMeshRef.current = covPlane;
@@ -475,9 +479,14 @@ export const Scene3D: React.FC<Scene3DProps> = ({
           const sx = (worldPos.x * 0.5 + 0.5) * w;
           const sy = (-worldPos.y * 0.5 + 0.5) * h;
           if (sx < -40 || sx > w + 40 || sy < 40 || sy > h - 40) continue;
+          const isGw = CATALOG[n.kind].isGateway;
+          const bufSuffix =
+            isGw && (propsRef.current.internetCut || n.bufferedReadings > 0 || n.lostReadings > 0)
+              ? ` | متخزن: ${n.bufferedReadings}/${n.bufferSize}${n.lostReadings > 0 ? ` (ضاع ${n.lostReadings})` : ''}`
+              : '';
           nextLabels.push({
             id: n.id,
-            label: n.label,
+            label: n.label + bufSuffix,
             x: sx,
             y: sy,
             statusColor: n.isFailed
@@ -507,18 +516,21 @@ export const Scene3D: React.FC<Scene3DProps> = ({
           const sx = (mid.x * 0.5 + 0.5) * w;
           const sy = (-mid.y * 0.5 + 0.5) * h;
           if (sx < 40 || sx > w - 40 || sy < 60 || sy > h - 60) continue;
-          const col = l.outOfRange || l.blocked
-            ? '#ef4444'
-            : l.linkType === 'zigbee'
-            ? '#10b981'
-            : l.linkType === 'internet'
-            ? '#a855f7'
-            : l.linkType === 'wired_power'
-            ? '#f59e0b'
-            : '#0ea5e9';
+          const touchesCloud = CATALOG[a.kind].isCloud || CATALOG[b.kind].isCloud;
+          const isCut = propsRef.current.internetCut && touchesCloud;
+          const col =
+            isCut || l.outOfRange || l.blocked
+              ? '#ef4444'
+              : l.linkType === 'zigbee'
+              ? '#10b981'
+              : l.linkType === 'internet'
+              ? '#a855f7'
+              : l.linkType === 'wired_power'
+              ? '#f59e0b'
+              : '#0ea5e9';
           nextChips.push({
             id: l.id,
-            text: l.outOfRange ? 'بره المدى' : l.blocked ? 'محظور' : l.label,
+            text: isCut ? 'مقطوع ✕' : l.outOfRange ? 'بره المدى' : l.blocked ? 'محظور' : l.label,
             x: sx,
             y: sy,
             color: col,
@@ -576,22 +588,39 @@ export const Scene3D: React.FC<Scene3DProps> = ({
       }
       mesh.position.set(n.x, n.y, n.z);
 
-      // Update street pole & smart bulb lighting
-      const isOn = n.hasPower && !n.isFailed && (n.kind === 'street_pole' ? n.actuatorOn || envId === 'street' : n.actuatorOn);
+      const isActuatorConnected = connectedActuatorIds.includes(n.id);
+      const isOn = n.hasPower && !n.isFailed && isActuatorConnected && n.actuatorOn;
       const cone = mesh.getObjectByName('light_cone') as THREE.Mesh | undefined;
       const pool = mesh.getObjectByName('light_pool') as THREE.Mesh | undefined;
       const lampLight = mesh.getObjectByName('lamp_light') as THREE.PointLight | undefined;
+      const lampHead = mesh.getObjectByName('lamp_head') as THREE.Mesh | undefined;
       if (cone) cone.visible = isOn;
       if (pool) pool.visible = isOn;
       if (lampLight) lampLight.intensity = isOn ? 2.5 : 0;
+      if (lampHead) {
+        (lampHead.material as THREE.MeshStandardMaterial).emissiveIntensity = isOn ? 1.0 : 0.0;
+      }
 
       const bulbLight = mesh.getObjectByName('bulb_light') as THREE.PointLight | undefined;
       const bulbHead = mesh.getObjectByName('bulb_head') as THREE.Mesh | undefined;
-      if (bulbLight) bulbLight.intensity = n.actuatorOn && !n.isFailed ? 3.0 : 0;
+      if (bulbLight) bulbLight.intensity = isOn ? 3.0 : 0;
       if (bulbHead) {
-        (bulbHead.material as THREE.MeshStandardMaterial).emissiveIntensity =
-          n.actuatorOn && !n.isFailed ? 1.0 : 0.15;
+        (bulbHead.material as THREE.MeshStandardMaterial).emissiveIntensity = isOn ? 1.0 : 0.1;
       }
+
+      // Dim cloud hologram when internet is cut
+      if (n.kind === 'cloud') {
+        mesh.traverse((child) => {
+          if ((child as THREE.Mesh).isMesh) {
+            const m = (child as THREE.Mesh).material as THREE.MeshStandardMaterial;
+            if (m && m.transparent) m.opacity = internetCut ? 0.22 : 0.72;
+          }
+        });
+      }
+
+      // Highlight selected object body (not only label)
+      const isSel = n.id === selectedId || n.id === connectFromId;
+      mesh.scale.setScalar(isSel ? 1.08 : 1.0);
 
       const led = mesh.getObjectByName('status_led') as THREE.Mesh | undefined;
       if (led) {
@@ -602,8 +631,7 @@ export const Scene3D: React.FC<Scene3DProps> = ({
       const ring = mesh.getObjectByName('select_ring') as THREE.Mesh | undefined;
       if (ring) {
         const mat = ring.material as THREE.MeshBasicMaterial;
-        const isSel = n.id === selectedId || n.id === connectFromId;
-        mat.opacity = isSel ? 0.9 : 0;
+        mat.opacity = isSel ? 0.95 : 0;
         mat.color.setHex(n.id === connectFromId ? 0xf59e0b : 0x0284c7);
       }
     }
@@ -621,6 +649,23 @@ export const Scene3D: React.FC<Scene3DProps> = ({
         const toPxX = (x: number) => ((x + 22) / 44) * canvas.width;
         const toPxZ = (z: number) => ((z + 18) / 36) * canvas.height;
 
+        // Red uncovered halos around uncovered nodes
+        for (const n of nodes) {
+          if (CATALOG[n.kind].isCloud || CATALOG[n.kind].isPhone) continue;
+          if (!n.isCovered && n.radio !== 'none') {
+            const px = toPxX(n.x);
+            const pz = toPxZ(n.z);
+            const grad = ctx.createRadialGradient(px, pz, 2, px, pz, 24);
+            grad.addColorStop(0, 'rgba(239, 68, 68, 0.72)');
+            grad.addColorStop(1, 'rgba(239, 68, 68, 0)');
+            ctx.fillStyle = grad;
+            ctx.beginPath();
+            ctx.arc(px, pz, 24, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        }
+
+        // Green covered gradients around Gateway & active Routers
         for (const n of nodes) {
           const isRelay =
             n.hasPower &&
@@ -632,8 +677,8 @@ export const Scene3D: React.FC<Scene3DProps> = ({
           const pz = toPxZ(n.z);
           const pr = (r / 44) * canvas.width;
           const grad = ctx.createRadialGradient(px, pz, 4, px, pz, pr);
-          grad.addColorStop(0, 'rgba(16, 185, 129, 0.35)');
-          grad.addColorStop(0.85, 'rgba(16, 185, 129, 0.14)');
+          grad.addColorStop(0, 'rgba(16, 185, 129, 0.45)');
+          grad.addColorStop(0.85, 'rgba(16, 185, 129, 0.2)');
           grad.addColorStop(1, 'rgba(16, 185, 129, 0)');
           ctx.fillStyle = grad;
           ctx.beginPath();
@@ -643,7 +688,7 @@ export const Scene3D: React.FC<Scene3DProps> = ({
         tex.needsUpdate = true;
       }
     }
-  }, [nodes, selectedId, connectFromId, showCoverage, mode, envId]);
+  }, [nodes, selectedId, connectFromId, showCoverage, mode, envId, internetCut, connectedActuatorIds]);
 
   // Sync thicker glowing links & protocol-colored packet pulses
   useEffect(() => {
@@ -670,8 +715,11 @@ export const Scene3D: React.FC<Scene3DProps> = ({
 
       const curve = new THREE.QuadraticBezierCurve3(pA, mid, pB);
 
+      const touchesCloud = CATALOG[a.kind].isCloud || CATALOG[b.kind].isCloud;
+      const cutByNet = internetCut && touchesCloud;
+
       const color =
-        l.outOfRange || l.blocked
+        cutByNet || l.outOfRange || l.blocked
           ? 0xef4444
           : !l.active
           ? 0x64748b
@@ -684,7 +732,7 @@ export const Scene3D: React.FC<Scene3DProps> = ({
           : 0x0ea5e9;
 
       const tubeGeo = new THREE.TubeGeometry(curve, 20, 0.055, 6, false);
-      const tubeMat = new THREE.MeshBasicMaterial({ color, transparent: true, opacity: l.active ? 0.85 : 0.45 });
+      const tubeMat = new THREE.MeshBasicMaterial({ color, transparent: true, opacity: cutByNet ? 0.65 : l.active ? 0.85 : 0.45 });
       const tube = new THREE.Mesh(tubeGeo, tubeMat);
       linkGroup.add(tube);
 
@@ -769,7 +817,11 @@ export const Scene3D: React.FC<Scene3DProps> = ({
       onDragOver={(e) => e.preventDefault()}
       onDrop={handleDrop}
       className={`relative w-full h-full overflow-hidden ${
-        pendingPlaceKind || mode === 'connect' ? 'cursor-crosshair' : 'cursor-grab active:cursor-grabbing'
+        pendingPlaceKind || mode === 'connect'
+          ? 'cursor-crosshair'
+          : mode === 'arrange'
+          ? 'cursor-move'
+          : 'cursor-grab active:cursor-grabbing'
       }`}
     >
       {/* 3D Projected Labels & Protocol Chips (strictly z-index: 10) */}
@@ -781,7 +833,7 @@ export const Scene3D: React.FC<Scene3DProps> = ({
               transform: `translate3d(${c.x}px, ${c.y}px, 0) translate(-50%, -50%)`,
               borderColor: c.color,
             }}
-            className="absolute top-0 left-0 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-white/90 text-slate-900 border shadow-sm whitespace-nowrap ltr-term"
+            className="absolute top-0 left-0 px-2.5 py-0.5 rounded-full text-xs font-bold bg-white/95 text-slate-900 border-2 shadow-sm whitespace-nowrap ltr-term"
           >
             {c.text}
           </div>
@@ -802,14 +854,14 @@ export const Scene3D: React.FC<Scene3DProps> = ({
             style={{
               transform: `translate3d(${l.x}px, ${l.y}px, 0) translate(-50%, -100%)`,
             }}
-            className={`pointer-events-auto cursor-pointer absolute top-0 left-0 px-2.5 py-0.5 rounded-full text-xs font-semibold whitespace-nowrap backdrop-blur-md transition-colors border shadow-sm ${
+            className={`pointer-events-auto cursor-pointer absolute top-0 left-0 px-3 py-0.5 rounded-full text-sm font-bold whitespace-nowrap backdrop-blur-md transition-colors border shadow-sm ${
               l.isSelected
-                ? 'bg-sky-600 text-white border-sky-200'
-                : 'bg-slate-900/80 text-white border-white/20 hover:bg-slate-800'
+                ? 'bg-sky-600 text-white border-sky-200 ring-2 ring-sky-300'
+                : 'bg-slate-900/85 text-white border-white/20 hover:bg-slate-800'
             }`}
           >
             <span
-              className="inline-block w-2 h-2 rounded-full ml-1.5 align-middle"
+              className="inline-block w-2.5 h-2.5 rounded-full ml-1.5 align-middle"
               style={{ backgroundColor: l.statusColor }}
             />
             {l.label}

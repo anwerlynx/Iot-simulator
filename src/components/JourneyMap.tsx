@@ -11,7 +11,7 @@ export const JourneyMap: React.FC<JourneyMapProps> = ({ journey, isLight }) => {
   const panelCls = isLight ? 'glass-panel-light text-slate-900' : 'glass-panel text-slate-100';
 
   return (
-    <div className={`${panelCls} rounded-2xl px-3.5 py-2 flex flex-col gap-1.5 w-full max-w-4xl mx-auto`}>
+    <div className={`${panelCls} rounded-2xl px-3.5 py-2 flex flex-col gap-1.5 w-full max-w-5xl mx-auto`}>
       <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
         {journey.stages.map((st, idx) => {
           const isReached = st.reached;
@@ -24,7 +24,7 @@ export const JourneyMap: React.FC<JourneyMapProps> = ({ journey, isLight }) => {
                       ? 'bg-emerald-100 border-emerald-400 text-emerald-900'
                       : 'bg-emerald-500/20 border-emerald-400/50 text-emerald-200'
                     : isLight
-                    ? 'bg-slate-100 border-slate-300 text-slate-500'
+                    ? 'bg-slate-100 border-slate-300 text-slate-600'
                     : 'bg-white/5 border-white/10 text-slate-400'
                 }`}
               >
@@ -34,9 +34,10 @@ export const JourneyMap: React.FC<JourneyMapProps> = ({ journey, isLight }) => {
                   <CircleDot className="w-4 h-4 opacity-50 shrink-0" />
                 )}
                 <span>{st.arLabel}</span>
+                <span className="text-[11px] opacity-75 ltr-term">({st.enTerm})</span>
               </div>
               {idx < journey.stages.length - 1 && (
-                <span className="opacity-40 text-sm shrink-0 select-none">←</span>
+                <span className="opacity-50 text-sm font-bold shrink-0 select-none">←</span>
               )}
             </React.Fragment>
           );

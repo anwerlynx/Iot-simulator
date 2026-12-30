@@ -664,12 +664,22 @@ export function evaluateSimulation(
     }
   }
 
-  // Also check if actuator is connected to controller/gateway/phone
+  const connectedActuatorIds: string[] = [];
   for (const act of actuators) {
-    if (reachedNodes.has(act.id)) {
+    // An actuator is connected if it's in reachedNodes OR has an active link to a controller/gateway
+    const hasActiveCtrlLink = (adj.get(act.id) ?? []).some((nid) => {
+      const nb = nodeMap.get(nid);
+      if (!nb) return false;
+      const nbCat = CATALOG[nb.kind];
+      return nbCat.isController || nbCat.isGateway || nbCat.isCloud;
+    });
+    if (reachedNodes.has(act.id) || hasActiveCtrlLink) {
       reachedActuator = true;
+      connectedActuatorIds.push(act.id);
     }
   }
+
+  const connectedSensorIds = Array.from(new Set(activePaths.map((p) => p[0])));
 
   // Determine exact stop stage & reason
   let furthestStage: JourneyStageId | 'none' = 'none';
@@ -742,6 +752,8 @@ export function evaluateSimulation(
       stopReasonAr,
       completeEndToEnd: reachedPhone,
       activePaths,
+      connectedSensorIds,
+      connectedActuatorIds,
     },
   };
 }

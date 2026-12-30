@@ -82,30 +82,52 @@ export const DetailsPanel: React.FC<DetailsPanelProps> = ({
           {cat.mountRuleAr}
         </div>
 
-        {cat.supportedRadios.length > 1 && (
-          <div className="space-y-1.5">
-            <div className="text-xs font-bold opacity-70 flex items-center gap-1">
-              <Radio className="w-4 h-4 text-sky-500" />
-              الراديو / البروتوكول
+        {cat.isGateway ? (
+          <div className={`p-3 rounded-xl space-y-1.5 ${boxCls}`}>
+            <div className="text-xs font-bold text-sky-600 flex items-center gap-1.5">
+              <Radio className="w-4 h-4" />
+              راديوهات البوابة (نشطة معاً)
             </div>
-            <div className="flex flex-wrap gap-1.5">
-              {cat.supportedRadios.map((r: RadioType) => (
-                <button
-                  key={r}
-                  onClick={() => onUpdate(node.id, { radio: r })}
-                  className={`px-2.5 py-1 rounded-lg border ltr-term text-xs font-semibold transition ${
-                    node.radio === r
-                      ? 'bg-sky-600 border-sky-700 text-white'
-                      : isLight
-                      ? 'bg-slate-100 border-slate-300 text-slate-800 hover:bg-slate-200'
-                      : 'bg-white/5 border-white/15 text-slate-200'
-                  }`}
-                >
-                  {r.toUpperCase()}
-                </button>
-              ))}
+            <div className="text-xs space-y-1">
+              <div className="flex items-center justify-between">
+                <span className="ltr-term font-bold text-emerald-600">ZigBee Coordinator</span>
+                <span>تستقبل العقد المحلية</span>
+              </div>
+              <div className="flex items-center justify-between">
+                <span className="ltr-term font-bold text-sky-600">Wi-Fi / Ethernet WAN</span>
+                <span>تتصل بالسحابة (MQTT)</span>
+              </div>
+              <div className="text-[11px] opacity-80 pt-1">
+                البوابة تشغّل الراديوهين في نفس الوقت وتترجم بينهما (Protocol Translation).
+              </div>
             </div>
           </div>
+        ) : (
+          cat.supportedRadios.length > 1 && (
+            <div className="space-y-1.5">
+              <div className="text-xs font-bold opacity-70 flex items-center gap-1">
+                <Radio className="w-4 h-4 text-sky-500" />
+                الراديو / البروتوكول
+              </div>
+              <div className="flex flex-wrap gap-1.5">
+                {cat.supportedRadios.map((r: RadioType) => (
+                  <button
+                    key={r}
+                    onClick={() => onUpdate(node.id, { radio: r })}
+                    className={`px-2.5 py-1 rounded-lg border ltr-term text-xs font-semibold transition ${
+                      node.radio === r
+                        ? 'bg-sky-600 border-sky-700 text-white'
+                        : isLight
+                        ? 'bg-slate-100 border-slate-300 text-slate-800 hover:bg-slate-200'
+                        : 'bg-white/5 border-white/15 text-slate-200'
+                    }`}
+                  >
+                    {r.toUpperCase()}
+                  </button>
+                ))}
+              </div>
+            </div>
+          )
         )}
 
         <div className={`p-3 rounded-xl space-y-1.5 ${boxCls}`}>
@@ -118,17 +140,32 @@ export const DetailsPanel: React.FC<DetailsPanelProps> = ({
               تبسيط محاكاة
             </span>
           </div>
-          <div className="grid grid-cols-2 gap-1.5 text-xs">
-            <div>الجهد: <span className="ltr-term font-bold">{cat.voltageV}V</span></div>
-            <div>الاستهلاك: <span className="ltr-term font-bold">{effectiveMa} mA</span></div>
-            <div className="col-span-2 opacity-80">المصدر: {cat.powerSourceDescAr}</div>
-            <div className="col-span-2 flex items-center justify-between font-semibold">
-              <span>البطارية: {Math.round(node.batteryPct)}%</span>
-              <span className="opacity-75">
-                العمر: <span className="ltr-term">{estHours > 2000 ? 'مستمر' : `${estHours}h`}</span>
-              </span>
-            </div>
-          </div>
+          {(() => {
+            const isMains = ['gateway', 'street_pole', 'smart_bulb', 'thermostat', 'cell_tower', 'raspberry_pi'].includes(node.kind);
+            const activeMa = node.kind === 'valve' && !node.actuatorOn ? 0 : effectiveMa;
+            const watts = (cat.voltageV * (activeMa / 1000)).toFixed(2);
+            return (
+              <div className="grid grid-cols-2 gap-1.5 text-xs">
+                <div>الجهد: <span className="ltr-term font-bold">{cat.voltageV}V</span></div>
+                <div>القدرة: <span className="ltr-term font-bold">{watts} W</span></div>
+                <div className="col-span-2 opacity-80">المصدر: {cat.powerSourceDescAr}</div>
+                {!cat.isCloud && !cat.isPhone && (
+                  <div className="col-span-2 flex items-center justify-between font-semibold">
+                    {isMains ? (
+                      <span className="text-sky-600">تغذية كهرباء رئيسية (Mains — بدون بطارية)</span>
+                    ) : (
+                      <>
+                        <span>البطارية: {Math.round(node.batteryPct)}%</span>
+                        <span className="opacity-75">
+                          العمر: <span className="ltr-term">{estHours > 2000 ? 'مستمر' : `${estHours}h`}</span>
+                        </span>
+                      </>
+                    )}
+                  </div>
+                )}
+              </div>
+            );
+          })()}
         </div>
 
         {(cat.isSensor || cat.isController) && (

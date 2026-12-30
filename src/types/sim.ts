@@ -176,6 +176,8 @@ export interface JourneyResult {
   stopReasonAr: string;
   completeEndToEnd: boolean;
   activePaths: string[][];
+  connectedSensorIds: string[];
+  connectedActuatorIds: string[];
 }
 
 export interface ConceptCard {
