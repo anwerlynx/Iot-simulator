@@ -29,9 +29,7 @@ if (fs.existsSync(distAssets)) {
 const distModels = path.join(distDir, 'models');
 if (fs.existsSync(distModels)) {
   fs.mkdirSync(rootModels, { recursive: true });
-  for (const f of fs.readdirSync(distModels)) {
-    fs.copyFileSync(path.join(distModels, f), path.join(rootModels, f));
-  }
+  fs.cpSync(distModels, rootModels, { recursive: true, force: true });
 }
 
 console.log('Synced dist/ to repo root (index.html + assets/ + models/).');

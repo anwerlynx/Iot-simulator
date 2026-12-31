@@ -53,6 +53,7 @@ import { InsideView } from './components/InsideView';
 import { PhoneDashboard } from './components/PhoneDashboard';
 import { EnergyDashboard } from './components/EnergyDashboard';
 import { MissionsModal } from './components/MissionsModal';
+import { CreditsModal } from './components/CreditsModal';
 
 const STORAGE_KEY = 'iot_sim_v2_state';
 
@@ -145,6 +146,7 @@ export const App: React.FC = () => {
   const [showPhone, setShowPhone] = useState(false);
   const [showEnergy, setShowEnergy] = useState(false);
   const [showMissions, setShowMissions] = useState(false);
+  const [showCredits, setShowCredits] = useState(false);
   const [showLog, setShowLog] = useState(false);
   const [showHint, setShowHint] = useState(false);
 
@@ -745,6 +747,10 @@ export const App: React.FC = () => {
               المهام ({completedMissions.length}/{ENVIRONMENTS[envId].missions.length})
             </button>
 
+            <button onClick={() => setShowCredits(true)} className="p-1.5 rounded-xl hover:bg-black/10" title="تراخيص النماذج (CC BY)">
+              <Info className="w-4 h-4" />
+            </button>
+
             <button onClick={() => setShowLog((v) => !v)} className="p-1.5 rounded-xl hover:bg-black/10" title="سجل الأحداث">
               <ScrollText className="w-4 h-4" />
             </button>
@@ -1037,6 +1043,8 @@ export const App: React.FC = () => {
           onClose={() => setShowMissions(false)}
         />
       )}
+
+      {showCredits && <CreditsModal onClose={() => setShowCredits(false)} />}
     </div>
   );
 };

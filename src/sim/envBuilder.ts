@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { FARM_BEDS } from './rules';
+import { loadGlb, normalizeModel } from './gltfKit';
 import {
   createAsphaltTexture,
   createFactoryFloorTexture,
@@ -10,6 +11,8 @@ import {
   createWoodFloorTexture,
 } from './textures';
 import type { EnvId } from '../types/sim';
+
+let envBuildSeq = 0;
 
 export interface EnvHandles {
   plants: { bedId: number; group: THREE.Group; leafMat: THREE.MeshStandardMaterial }[];
@@ -661,5 +664,71 @@ export function buildEnvironment(
     addTree(envGroup, 15, -4, 1.0);
   }
 
+  const token = ++envBuildSeq;
+  envGroup.userData.buildToken = token;
+  void hydrateEnvironmentGlbs(envId, envGroup, token);
+
   return handles;
+}
+
+async function placeGlbProp(
+  envGroup: THREE.Group,
+  token: number,
+  url: string,
+  pos: [number, number, number],
+  targetDim: number,
+  opts: { matchAxis?: 'max' | 'y'; rotationY?: number } = {}
+) {
+  const raw = await loadGlb(url);
+  if (!raw || envGroup.userData.buildToken !== token) return;
+  const prop = normalizeModel(raw, targetDim, 0, opts);
+  prop.position.set(pos[0], pos[1], pos[2]);
+  envGroup.add(prop);
+}
+
+async function hydrateEnvironmentGlbs(envId: EnvId, envGroup: THREE.Group, token: number) {
+  if (envId === 'farm') {
+    await Promise.all([
+      placeGlbProp(envGroup, token, './models/farm/tractor.glb', [12.5, 0, -5.5], 3.4, { rotationY: -Math.PI / 5 }),
+      placeGlbProp(envGroup, token, './models/farm/water-tank.glb', [-14.2, 0, 5.8], 4.2, { matchAxis: 'y' }),
+      placeGlbProp(envGroup, token, './models/farm/weather-station.glb', [11.5, 0, 6.2], 3.2, { matchAxis: 'y' }),
+      placeGlbProp(envGroup, token, './models/farm/sprinkler.glb', [0, 0.2, 0], 1.1),
+      placeGlbProp(envGroup, token, './models/farm/sprinkler.glb', [6, 0.2, 0], 1.1),
+      placeGlbProp(envGroup, token, './models/farm/greenhouse.glb', [11.2, 0, -10.5], 5.6),
+      placeGlbProp(envGroup, token, './models/shared/trees.glb', [-16.2, 0, 10.5], 6.5),
+    ]);
+  } else if (envId === 'home') {
+    await Promise.all([
+      placeGlbProp(envGroup, token, './models/home/ac-unit.glb', [-4.5, 2.05, -7.12], 2.2),
+      placeGlbProp(envGroup, token, './models/home/smoke-detector.glb', [5.5, 2.45, -7.12], 0.55),
+      placeGlbProp(envGroup, token, './models/shared/trees.glb', [-14.2, 0, -9.2], 6.2),
+      placeGlbProp(envGroup, token, './models/shared/trees.glb', [14.2, 0, 9.2], 5.8, { rotationY: Math.PI / 2 }),
+    ]);
+  } else if (envId === 'factory') {
+    await Promise.all([
+      placeGlbProp(envGroup, token, './models/factory/forklift.glb', [11.5, 0, 8.5], 3.4, { rotationY: -Math.PI / 3 }),
+      placeGlbProp(envGroup, token, './models/factory/shelving.glb', [4.5, 0, -11.5], 4.2, { matchAxis: 'y' }),
+      placeGlbProp(envGroup, token, './models/factory/shelving.glb', [10.5, 0, -11.5], 4.2, { matchAxis: 'y' }),
+      placeGlbProp(envGroup, token, './models/factory/factory-assets.glb', [-12.0, 0, 8.5], 4.8),
+    ]);
+  } else if (envId === 'traffic') {
+    await Promise.all([
+      placeGlbProp(envGroup, token, './models/traffic/traffic-lights.glb', [-5.2, 0, -5.2], 4.0, { matchAxis: 'y' }),
+      placeGlbProp(envGroup, token, './models/traffic/traffic-lights.glb', [5.2, 0, 5.2], 4.0, { matchAxis: 'y', rotationY: Math.PI }),
+      placeGlbProp(envGroup, token, './models/traffic/pedestrian-light.glb', [-5.2, 0, 5.2], 3.2, { matchAxis: 'y' }),
+      placeGlbProp(envGroup, token, './models/traffic/pedestrian-light.glb', [5.2, 0, -5.2], 3.2, { matchAxis: 'y', rotationY: Math.PI }),
+      placeGlbProp(envGroup, token, './models/traffic/bus.glb', [11.5, 0.03, 5.2], 4.8, { rotationY: Math.PI / 2 }),
+      placeGlbProp(envGroup, token, './models/traffic/bus-stop.glb', [11.5, 0, 7.8], 3.4),
+      placeGlbProp(envGroup, token, './models/shared/trees.glb', [-12.5, 0, 9.2], 5.5),
+    ]);
+  } else if (envId === 'street') {
+    await Promise.all([
+      placeGlbProp(envGroup, token, './models/street/double-lamp.glb', [-8, 0, -2.2], 4.6, { matchAxis: 'y' }),
+      placeGlbProp(envGroup, token, './models/street/double-lamp.glb', [0, 0, -2.2], 4.6, { matchAxis: 'y' }),
+      placeGlbProp(envGroup, token, './models/street/double-lamp.glb', [8, 0, -2.2], 4.6, { matchAxis: 'y' }),
+      placeGlbProp(envGroup, token, './models/shared/bench.glb', [-4, 0.22, -5.0], 2.0),
+      placeGlbProp(envGroup, token, './models/shared/bench.glb', [4, 0.22, -5.0], 2.0),
+      placeGlbProp(envGroup, token, './models/shared/trees.glb', [-15.2, 0, -4.5], 5.2),
+    ]);
+  }
 }

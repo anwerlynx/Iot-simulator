@@ -1,0 +1,260 @@
+[
+  {
+    "id": 1,
+    "out": "shared/trees.glb",
+    "rawSize": 983932,
+    "optSize": 543952
+  },
+  {
+    "id": 2,
+    "out": "shared/fence.glb",
+    "rawSize": 9673476,
+    "optSize": 877032
+  },
+  {
+    "id": 4,
+    "out": "shared/bench.glb",
+    "rawSize": 19867008,
+    "optSize": 563888
+  },
+  {
+    "id": 5,
+    "out": "shared/city-buildings.glb",
+    "rawSize": 27928228,
+    "optSize": 992744
+  },
+  {
+    "id": 6,
+    "out": "shared/roads.glb",
+    "rawSize": 4311760,
+    "optSize": 1155000
+  },
+  {
+    "id": 9,
+    "out": "farm/barn-diorama.glb",
+    "rawSize": 5515788,
+    "optSize": 3386692
+  },
+  {
+    "id": 10,
+    "out": "farm/greenhouse.glb",
+    "rawSize": 1908992,
+    "optSize": 1427412
+  },
+  {
+    "id": 11,
+    "out": "farm/tractor.glb",
+    "rawSize": 640520,
+    "optSize": 351052
+  },
+  {
+    "id": 12,
+    "out": "farm/irrigated-field.glb",
+    "rawSize": 2446620,
+    "optSize": 1031724
+  },
+  {
+    "id": 13,
+    "out": "farm/sprinkler.glb",
+    "rawSize": 2670464,
+    "optSize": 214356
+  },
+  {
+    "id": 14,
+    "out": "farm/water-tank.glb",
+    "rawSize": 41199052,
+    "optSize": 88584
+  },
+  {
+    "id": 15,
+    "out": "farm/weather-station.glb",
+    "rawSize": 12220444,
+    "optSize": 523140
+  },
+  {
+    "id": 16,
+    "out": "iot/solar-panel.glb",
+    "rawSize": 1092788,
+    "optSize": 75396
+  },
+  {
+    "id": 18,
+    "out": "home/autumn-house.glb",
+    "rawSize": 18145412,
+    "optSize": 696428
+  },
+  {
+    "id": 20,
+    "out": "home/ac-unit.glb",
+    "rawSize": 1191088,
+    "optSize": 86496
+  },
+  {
+    "id": 21,
+    "out": "iot/smart-lamp.glb",
+    "rawSize": 763144,
+    "optSize": 464112
+  },
+  {
+    "id": 22,
+    "out": "home/smoke-detector.glb",
+    "rawSize": 7270968,
+    "optSize": 334980
+  },
+  {
+    "id": 23,
+    "out": "iot/security-camera.glb",
+    "rawSize": 4649628,
+    "optSize": 616808
+  },
+  {
+    "id": 25,
+    "out": "factory/factory-assets.glb",
+    "rawSize": 2389324,
+    "optSize": 815964
+  },
+  {
+    "id": 26,
+    "out": "factory/industrial-buildings.glb",
+    "rawSize": 21660836,
+    "optSize": 3777304
+  },
+  {
+    "id": 28,
+    "out": "factory/shelving.glb",
+    "rawSize": 3531320,
+    "optSize": 113844
+  },
+  {
+    "id": 29,
+    "out": "factory/forklift.glb",
+    "rawSize": 2063252,
+    "optSize": 447184
+  },
+  {
+    "id": 31,
+    "out": "traffic/traffic-lights.glb",
+    "rawSize": 30384740,
+    "optSize": 401380
+  },
+  {
+    "id": 33,
+    "out": "traffic/pedestrian-light.glb",
+    "rawSize": 5640664,
+    "optSize": 183016
+  },
+  {
+    "id": 35,
+    "out": "traffic/car-set.glb",
+    "rawSize": 3114552,
+    "optSize": 1384136
+  },
+  {
+    "id": 36,
+    "out": "traffic/bus.glb",
+    "rawSize": 592928,
+    "optSize": 363896
+  },
+  {
+    "id": 37,
+    "out": "traffic/bus-stop.glb",
+    "rawSize": 984300,
+    "optSize": 20656
+  },
+  {
+    "id": 38,
+    "out": "street/double-lamp.glb",
+    "rawSize": 8901464,
+    "optSize": 832692
+  },
+  {
+    "id": 39,
+    "out": "street/simple-lamp.glb",
+    "rawSize": 2470420,
+    "optSize": 79796
+  },
+  {
+    "id": 40,
+    "out": "iot/arduino-uno.glb",
+    "rawSize": 2995728,
+    "optSize": 236968
+  },
+  {
+    "id": 41,
+    "out": "iot/raspberry-pi.glb",
+    "rawSize": 4481072,
+    "optSize": 1038896
+  },
+  {
+    "id": 42,
+    "out": "iot/breadboard.glb",
+    "rawSize": 470420,
+    "optSize": 49244
+  },
+  {
+    "id": 43,
+    "out": "iot/dht22.glb",
+    "rawSize": 834552,
+    "optSize": 205724
+  },
+  {
+    "id": 44,
+    "out": "iot/thermometer-display.glb",
+    "rawSize": 1459632,
+    "optSize": 19988
+  },
+  {
+    "id": 45,
+    "out": "iot/pir-am312.glb",
+    "rawSize": 95140,
+    "optSize": 78132
+  },
+  {
+    "id": 46,
+    "out": "iot/ultrasonic.glb",
+    "rawSize": 2746200,
+    "optSize": 2542764
+  },
+  {
+    "id": 47,
+    "out": "iot/mq135.glb",
+    "rawSize": 4881048,
+    "optSize": 445244
+  },
+  {
+    "id": 48,
+    "out": "iot/electronics-pack.glb",
+    "rawSize": 13504604,
+    "optSize": 7544316
+  },
+  {
+    "id": 49,
+    "out": "iot/router.glb",
+    "rawSize": 394492,
+    "optSize": 253688
+  },
+  {
+    "id": 51,
+    "out": "iot/smartphone.glb",
+    "rawSize": 3687008,
+    "optSize": 446612
+  },
+  {
+    "id": 53,
+    "out": "iot/server-rack.glb",
+    "rawSize": 10705732,
+    "optSize": 246808
+  },
+  {
+    "id": 54,
+    "out": "iot/battery-pack.glb",
+    "rawSize": 2802828,
+    "optSize": 506996
+  },
+  {
+    "id": 55,
+    "out": "iot/rfid-rc522.glb",
+    "rawSize": 770580,
+    "optSize": 177844
+  }
+]

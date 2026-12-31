@@ -5,7 +5,7 @@ import type { ComponentKind } from '../types/sim';
 const loader = new GLTFLoader();
 const cache = new Map<string, Promise<THREE.Group | null>>();
 
-function loadGlb(url: string): Promise<THREE.Group | null> {
+export function loadGlb(url: string): Promise<THREE.Group | null> {
   if (!cache.has(url)) {
     cache.set(
       url,
@@ -31,18 +31,33 @@ function loadGlb(url: string): Promise<THREE.Group | null> {
   return cache.get(url)!;
 }
 
-function normalizeModel(raw: THREE.Group, targetMaxDim: number, yOffset = 0): THREE.Group {
+export function normalizeModel(
+  raw: THREE.Group,
+  targetMaxDim: number,
+  yOffset = 0,
+  opts: { matchAxis?: 'max' | 'y'; rotationY?: number } = {}
+): THREE.Group {
   const clone = raw.clone(true);
+  if (opts.rotationY) clone.rotation.y = opts.rotationY;
+  clone.updateMatrixWorld(true);
+
   const box = new THREE.Box3().setFromObject(clone);
   const size = new THREE.Vector3();
   const center = new THREE.Vector3();
   box.getSize(size);
   box.getCenter(center);
 
-  const maxDim = Math.max(size.x, size.y, size.z, 0.001);
-  const scale = targetMaxDim / maxDim;
-  clone.scale.setScalar(scale);
-  clone.position.set(-center.x * scale, -box.min.y * scale + yOffset, -center.z * scale);
+  const refDim =
+    opts.matchAxis === 'y'
+      ? Math.max(size.y, 0.001)
+      : Math.max(size.x, size.y, size.z, 0.001);
+  const scale = targetMaxDim / refDim;
+  clone.scale.multiplyScalar(scale);
+  clone.position.set(
+    clone.position.x - center.x * scale,
+    clone.position.y - box.min.y * scale + yOffset,
+    clone.position.z - center.z * scale
+  );
 
   const wrapper = new THREE.Group();
   wrapper.add(clone);
@@ -58,28 +73,53 @@ export async function loadHeroGlbForKind(kind: ComponentKind): Promise<THREE.Gro
     if (!board) return null;
     const grp = new THREE.Group();
     if (bb) {
-      const bbNorm = normalizeModel(bb, 1.9, 0);
-      grp.add(bbNorm);
+      grp.add(normalizeModel(bb, 1.9, 0));
     }
-    const boardNorm = normalizeModel(board, 1.45, bb ? 0.14 : 0.05);
-    grp.add(boardNorm);
+    grp.add(normalizeModel(board, 1.45, bb ? 0.14 : 0.05));
     return grp;
   }
 
   if (kind === 'arduino') {
-    const m = await loadGlb('./models/esp32-mini.glb');
-    if (!m) return null;
-    return normalizeModel(m, 1.5, 0.05);
+    const m = await loadGlb('./models/iot/arduino-uno.glb');
+    if (m) return normalizeModel(m, 1.7, 0.05);
+    const fallback = await loadGlb('./models/esp32-mini.glb');
+    return fallback ? normalizeModel(fallback, 1.5, 0.05) : null;
+  }
+
+  if (kind === 'raspberry_pi') {
+    const m = await loadGlb('./models/iot/raspberry-pi.glb');
+    return m ? normalizeModel(m, 1.7, 0.05) : null;
+  }
+
+  if (kind === 'temp_sensor') {
+    const m = await loadGlb('./models/iot/dht22.glb');
+    return m ? normalizeModel(m, 1.25, 0.1) : null;
+  }
+
+  if (kind === 'motion_sensor') {
+    const m = await loadGlb('./models/iot/pir-am312.glb');
+    return m ? normalizeModel(m, 1.15, 0.12) : null;
+  }
+
+  if (kind === 'vehicle_sensor') {
+    const m = await loadGlb('./models/iot/ultrasonic.glb');
+    return m ? normalizeModel(m, 1.3, 0.12) : null;
+  }
+
+  if (kind === 'vibration_sensor') {
+    const m = await loadGlb('./models/iot/mq135.glb');
+    return m ? normalizeModel(m, 1.25, 0.08) : null;
   }
 
   if (kind === 'relay') {
     const m = await loadGlb('./models/relay-module.glb');
-    if (!m) return null;
-    return normalizeModel(m, 1.35, 0.04);
+    return m ? normalizeModel(m, 1.35, 0.04) : null;
   }
 
   if (kind === 'camera') {
-    const m = await loadGlb('./models/ip-cam.glb');
+    const m =
+      (await loadGlb('./models/iot/security-camera.glb')) ||
+      (await loadGlb('./models/ip-cam.glb'));
     if (!m) return null;
     const grp = new THREE.Group();
     const pole = new THREE.Mesh(
@@ -108,15 +148,60 @@ export async function loadHeroGlbForKind(kind: ComponentKind): Promise<THREE.Gro
   }
 
   if (kind === 'thermostat') {
-    const m = await loadGlb('./models/oled-0.96-i2c.glb');
-    if (!m) return null;
-    return normalizeModel(m, 1.1, 0.6);
+    const m =
+      (await loadGlb('./models/iot/thermometer-display.glb')) ||
+      (await loadGlb('./models/oled-0.96-i2c.glb'));
+    return m ? normalizeModel(m, 1.2, 0.5) : null;
   }
 
   if (kind === 'pump') {
     const m = await loadGlb('./models/motor.glb');
+    return m ? normalizeModel(m, 1.3, 0.05) : null;
+  }
+
+  if (kind === 'gateway' || kind === 'zigbee_router') {
+    const m = await loadGlb('./models/iot/router.glb');
+    return m ? normalizeModel(m, 1.55, 0.05) : null;
+  }
+
+  if (kind === 'solar_panel') {
+    const m = await loadGlb('./models/iot/solar-panel.glb');
     if (!m) return null;
-    return normalizeModel(m, 1.3, 0.05);
+    const grp = new THREE.Group();
+    const stand = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.07, 0.1, 0.55, 10),
+      new THREE.MeshStandardMaterial({ color: 0x475569, metalness: 0.6 })
+    );
+    stand.position.y = 0.27;
+    stand.castShadow = true;
+    grp.add(stand);
+    grp.add(normalizeModel(m, 1.65, 0.45));
+    return grp;
+  }
+
+  if (kind === 'battery') {
+    const m = await loadGlb('./models/iot/battery-pack.glb');
+    return m ? normalizeModel(m, 1.3, 0.05) : null;
+  }
+
+  if (kind === 'smart_bulb') {
+    const m = await loadGlb('./models/iot/smart-lamp.glb');
+    return m ? normalizeModel(m, 1.35, 0.05) : null;
+  }
+
+  if (kind === 'cloud') {
+    const m = await loadGlb('./models/iot/server-rack.glb');
+    return m ? normalizeModel(m, 2.3, 3.6, { matchAxis: 'y' }) : null;
+  }
+
+  if (kind === 'phone') {
+    const m = await loadGlb('./models/iot/smartphone.glb');
+    return m ? normalizeModel(m, 1.6, 3.6, { matchAxis: 'y' }) : null;
+  }
+
+  if (kind === 'street_pole') {
+    const m = await loadGlb('./models/street/simple-lamp.glb');
+    return m ? normalizeModel(m, 3.9, 0, { matchAxis: 'y' }) : null;
   }
 
   return null;
@@ -124,6 +209,5 @@ export async function loadHeroGlbForKind(kind: ComponentKind): Promise<THREE.Gro
 
 export async function loadEsp32WroomGlb(): Promise<THREE.Group | null> {
   const m = await loadGlb('./models/esp32-wroom.glb');
-  if (!m) return null;
-  return normalizeModel(m, 3.2, 0.08);
+  return m ? normalizeModel(m, 2.2, 0) : null;
 }
