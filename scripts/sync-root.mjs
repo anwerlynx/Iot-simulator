@@ -28,6 +28,7 @@ if (fs.existsSync(distAssets)) {
 
 const distModels = path.join(distDir, 'models');
 if (fs.existsSync(distModels)) {
+  fs.rmSync(rootModels, { recursive: true, force: true });
   fs.mkdirSync(rootModels, { recursive: true });
   fs.cpSync(distModels, rootModels, { recursive: true, force: true });
 }

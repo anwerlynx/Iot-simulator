@@ -1,6 +1,6 @@
 import type { ImageKey } from '../data/images';
 
-export type EnvId = 'farm' | 'home' | 'factory' | 'traffic' | 'street';
+export type EnvId = 'farm';
 
 export type InteractionMode = 'camera' | 'arrange' | 'connect';
 

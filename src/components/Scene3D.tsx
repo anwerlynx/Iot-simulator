@@ -376,7 +376,6 @@ export const Scene3D: React.FC<Scene3DProps> = ({
       const handles = envHandlesRef.current;
       const currNodes = propsRef.current.nodes;
       const currEnv = propsRef.current.envId;
-      const activeSystem = propsRef.current.links.some((l) => l.active);
 
       if (handles) {
         for (const mx of handles.mixers) {
@@ -422,46 +421,6 @@ export const Scene3D: React.FC<Scene3DProps> = ({
             p.leafMat.color.setHex(watered ? 0x16a34a : 0xca8a04);
             p.group.rotation.z = watered ? 0 : 0.28 + Math.sin(elapsed + p.bedId) * 0.04;
             p.group.scale.y = watered ? 1.15 : 0.72;
-          }
-        }
-
-        // 2. Factory reactive world: conveyor boxes + robot arm + spinning gears
-        if (currEnv === 'factory') {
-          const speed = activeSystem ? 2.2 : 0.4;
-          for (const box of handles.conveyorBoxes) {
-            box.position.x += dt * speed;
-            if (box.position.x > 7.5) box.position.x = -7.5;
-          }
-          if (handles.robotArm) {
-            handles.robotArm.rotation.y = Math.sin(elapsed * (activeSystem ? 1.8 : 0.4)) * 0.9;
-          }
-          for (const gear of handles.factoryGears) {
-            gear.rotation.y += dt * (activeSystem ? 3.2 : 0.6);
-          }
-        }
-
-        // 3. Traffic reactive world: lights cycle, cars brake at red / go on green, wheels spin & brake lights glow
-        if (currEnv === 'traffic') {
-          const isGreen = Math.floor(elapsed / 5) % 2 === 0;
-          for (const tl of handles.trafficLightLamps) {
-            (tl.red.material as THREE.MeshBasicMaterial).color.setHex(isGreen ? 0x450a0a : 0xef4444);
-            (tl.green.material as THREE.MeshBasicMaterial).color.setHex(isGreen ? 0x22c55e : 0x052e16);
-          }
-          for (const c of handles.trafficCars) {
-            const nearStop = !isGreen && Math.abs(c.mesh.position.x) > 3.2 && Math.abs(c.mesh.position.x) < 6.5;
-            if (!nearStop) {
-              c.mesh.position.x += dt * 4.2 * c.dir;
-              if (c.mesh.position.x > 19) c.mesh.position.x = -19;
-              if (c.mesh.position.x < -19) c.mesh.position.x = 19;
-              if (c.wheels) {
-                for (const w of c.wheels) w.rotation.x += dt * 6.0;
-              }
-            }
-            if (c.brakeLights) {
-              for (const bl of c.brakeLights) {
-                (bl.material as THREE.MeshBasicMaterial).color.setHex(nearStop ? 0xef4444 : 0x7f1d1d);
-              }
-            }
           }
         }
       }

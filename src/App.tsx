@@ -155,7 +155,7 @@ export const App: React.FC = () => {
   const [sparkBurst, setSparkBurst] = useState<SparkBurst | null>(null);
   const [logs, setLogs] = useState<LogEntry[]>([]);
 
-  const isLight = themeOverride === 'auto' ? envId !== 'street' : themeOverride === 'light';
+  const isLight = themeOverride !== 'dark';
   const panelCls = isLight ? 'glass-panel-light text-slate-900' : 'glass-panel text-slate-100';
 
   const undoStackRef = useRef<Snapshot[]>([]);
