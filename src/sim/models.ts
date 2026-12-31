@@ -139,16 +139,23 @@ export function buildHeroModel(kind: ComponentKind): THREE.Group {
     }
 
     case 'soil_sensor': {
-      // Realistic capacitive/resistive probe: two copper prongs in soil, tall stem, sleek dark capsule head ABOVE crops
-      addBox(g, 0.06, 0.72, 0.025, 0xd97706, -0.11, 0.36, 0, { metalness: 0.85, roughness: 0.25 });
-      addBox(g, 0.06, 0.72, 0.025, 0xd97706, 0.11, 0.36, 0, { metalness: 0.85, roughness: 0.25 });
-      addBox(g, 0.32, 0.12, 0.06, 0x0f766e, 0, 0.75, 0);
-      addCyl(g, 0.04, 0.045, 1.15, 0x1e293b, 0, 1.35, 0);
-      // Sleek rounded telemetry capsule head above foliage (like reference image!)
-      addBox(g, 0.62, 0.68, 0.22, 0x1e293b, 0, 2.05, 0, { roughness: 0.3 });
-      addBox(g, 0.46, 0.44, 0.24, 0x0f766e, 0, 2.05, 0, { roughness: 0.4 });
-      addBox(g, 0.16, 0.16, 0.08, 0x2563eb, -0.12, 2.1, 0.13); // Trimpot
-      addCyl(g, 0.02, 0.02, 0.18, 0xfbbf24, 0.12, 2.45, 0, { metalness: 0.9 }); // Pins
+      // Detailed capacitive/resistive soil moisture probe: gold-plated prongs in soil, PCB body, LM393 IC, trimpot & header
+      addBox(g, 0.09, 0.65, 0.035, 0xf59e0b, -0.14, 0.32, 0, { metalness: 0.88, roughness: 0.22 });
+      addBox(g, 0.09, 0.65, 0.035, 0xf59e0b, 0.14, 0.32, 0, { metalness: 0.88, roughness: 0.22 });
+      addBox(g, 0.44, 0.18, 0.06, 0x0f766e, 0, 0.72, 0, { map: getGreenPcbTex(), roughness: 0.4 });
+      // Cable & JST connector to above-crop comparator PCB
+      addCyl(g, 0.035, 0.035, 0.55, 0x334155, 0, 1.05, 0);
+      addBox(g, 0.16, 0.1, 0.1, 0xf8fafc, 0, 1.32, 0);
+      // Comparator PCB module (LM393) clearly readable above crops
+      addBox(g, 0.58, 0.74, 0.07, 0xffffff, 0, 1.72, 0, { map: getBluePcbTex(), roughness: 0.4 });
+      addBox(g, 0.18, 0.2, 0.08, 0x111827, 0.08, 1.66, 0.05); // LM393 IC
+      addBox(g, 0.16, 0.16, 0.1, 0x2563eb, -0.14, 1.78, 0.06); // Blue trimpot
+      addCyl(g, 0.04, 0.04, 0.03, 0xfbbf24, -0.14, 1.78, 0.12, { metalness: 0.9 }); // Brass screw
+      // 4-pin header (VCC, GND, DO, AO)
+      addBox(g, 0.34, 0.09, 0.08, 0x0f172a, 0, 2.11, 0);
+      for (let i = -1.5; i <= 1.5; i += 1) {
+        addCyl(g, 0.016, 0.016, 0.18, 0xfbbf24, i * 0.08, 2.2, 0, { metalness: 0.9 });
+      }
       break;
     }
 
@@ -433,12 +440,39 @@ export function buildHeroModel(kind: ComponentKind): THREE.Group {
   g.add(ring);
 
   // Upgrade with real CAD GLB model if available
+  const PRESERVE_NAMES = new Set([
+    'status_led',
+    'select_ring',
+    'light_cone',
+    'light_pool',
+    'lamp_light',
+    'lamp_head',
+    'bulb_light',
+    'bulb_head',
+  ]);
   void loadHeroGlbForKind(kind).then((glbGroup) => {
     if (!glbGroup) return;
-    // Remove procedural body meshes while preserving status_led and select_ring
-    const toRemove = g.children.filter((c) => c.name !== 'status_led' && c.name !== 'select_ring');
+    const toRemove = g.children.filter((c) => !PRESERVE_NAMES.has(c.name));
     for (const c of toRemove) g.remove(c);
     g.add(glbGroup);
+
+    // Re-apply latest actuator light state if Scene3D already synced it
+    if (typeof g.userData.isOn === 'boolean') {
+      const isOn = g.userData.isOn;
+      const cone = g.getObjectByName('light_cone') as THREE.Mesh | undefined;
+      const pool = g.getObjectByName('light_pool') as THREE.Mesh | undefined;
+      const lampLight = g.getObjectByName('lamp_light') as THREE.PointLight | undefined;
+      const lampHead = g.getObjectByName('lamp_head') as THREE.Mesh | undefined;
+      if (cone) cone.visible = isOn;
+      if (pool) pool.visible = isOn;
+      if (lampLight) lampLight.intensity = isOn ? 2.5 : 0;
+      if (lampHead) (lampHead.material as THREE.MeshStandardMaterial).emissiveIntensity = isOn ? 1.0 : 0.0;
+
+      const bulbLight = g.getObjectByName('bulb_light') as THREE.PointLight | undefined;
+      const bulbHead = g.getObjectByName('bulb_head') as THREE.Mesh | undefined;
+      if (bulbLight) bulbLight.intensity = isOn ? 3.0 : 0;
+      if (bulbHead) (bulbHead.material as THREE.MeshStandardMaterial).emissiveIntensity = isOn ? 1.0 : 0.1;
+    }
   });
 
   return g;

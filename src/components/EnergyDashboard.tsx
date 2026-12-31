@@ -1,23 +1,42 @@
 import React from 'react';
 import { BatteryCharging, X, Zap } from 'lucide-react';
 import { CATALOG } from '../data/catalog';
-import type { SimNode } from '../types/sim';
+import type { SimLink, SimNode } from '../types/sim';
 
 interface EnergyDashboardProps {
   nodes: SimNode[];
+  links: SimLink[];
+  connectedActuatorIds: string[];
   onClose: () => void;
 }
 
 const MAINS_KINDS = new Set(['gateway', 'street_pole', 'smart_bulb', 'thermostat', 'cell_tower', 'raspberry_pi']);
 
-export const EnergyDashboard: React.FC<EnergyDashboardProps> = ({ nodes, onClose }) => {
+export const EnergyDashboard: React.FC<EnergyDashboardProps> = ({
+  nodes,
+  links,
+  connectedActuatorIds,
+  onClose,
+}) => {
   // Exclude cloud & phone from local site power budget
   const localNodes = nodes.filter((n) => !CATALOG[n.kind].isCloud && !CATALOG[n.kind].isPhone);
+  const connectedActSet = new Set(connectedActuatorIds);
+
+  const hasSolarOrBatteryPower = (nodeId: string): boolean =>
+    links.some((l) => {
+      if (l.linkType !== 'wired_power' || !l.active) return false;
+      const otherId = l.fromId === nodeId ? l.toId : l.toId === nodeId ? l.fromId : null;
+      if (!otherId) return false;
+      const other = nodes.find((x) => x.id === otherId);
+      return other ? other.kind === 'battery' || other.kind === 'solar_panel' : false;
+    });
 
   const getNodeWatts = (n: SimNode): number => {
     if (!n.hasPower || n.isFailed) return 0;
     const cat = CATALOG[n.kind];
-    if (n.kind === 'valve' && !n.actuatorOn) return 0; // closed valve draws 0W
+    if (cat.isActuator && (!n.actuatorOn || !connectedActSet.has(n.id))) {
+      return 0;
+    }
     const ma =
       n.powerMode === 'sleep' && cat.sleepCurrentMa !== undefined
         ? cat.sleepCurrentMa
@@ -29,11 +48,11 @@ export const EnergyDashboard: React.FC<EnergyDashboardProps> = ({ nodes, onClose
 
   const totalWatts = localNodes.reduce((acc, n) => {
     const w = getNodeWatts(n);
-    return w > 0 ? acc + w : acc; // solar generation shown separately
+    return n.kind === 'solar_panel' ? acc : acc + Math.max(0, w);
   }, 0);
 
   return (
-    <div className="ui-modal-layer fixed top-20 left-3 sm:left-4 w-[calc(100vw-24px)] sm:w-96 max-h-[78vh] rounded-2xl bg-white text-slate-900 border border-slate-300 shadow-2xl overflow-hidden flex flex-col">
+    <div className="ui-modal-layer fixed top-20 left-3 sm:left-4 w-[calc(100vw-24px)] sm:w-88 max-h-[75vh] rounded-2xl bg-white text-slate-900 border border-slate-300 shadow-2xl overflow-hidden flex flex-col">
       <div className="flex items-center justify-between px-4 py-3 border-b border-slate-200 bg-slate-50">
         <div className="flex items-center gap-2">
           <Zap className="w-5 h-5 text-amber-500" />
@@ -56,8 +75,10 @@ export const EnergyDashboard: React.FC<EnergyDashboardProps> = ({ nodes, onClose
         {localNodes.map((n) => {
           const cat = CATALOG[n.kind];
           const watts = getNodeWatts(n);
-          const isMains = MAINS_KINDS.has(n.kind);
+          const fedByDc = hasSolarOrBatteryPower(n.id);
+          const isMains = MAINS_KINDS.has(n.kind) && !fedByDc;
           const isSolar = n.kind === 'solar_panel';
+          const isActOff = cat.isActuator && (!n.actuatorOn || !connectedActSet.has(n.id));
 
           return (
             <div
@@ -67,13 +88,19 @@ export const EnergyDashboard: React.FC<EnergyDashboardProps> = ({ nodes, onClose
               <div className="min-w-0">
                 <div className="font-bold text-slate-900 truncate">{n.label}</div>
                 <div className="text-xs text-slate-500 truncate">
-                  {n.kind === 'valve' && !n.actuatorOn ? 'مقفول (0 W)' : cat.powerSourceDescAr}
+                  {isActOff
+                    ? !connectedActSet.has(n.id)
+                      ? 'غير متصل (0 W)'
+                      : 'مقفول (0 W)'
+                    : fedByDc
+                    ? 'تغذية شمسية / بطارية DC'
+                    : cat.powerSourceDescAr}
                 </div>
               </div>
-              <div className="flex items-center gap-2.5 shrink-0 ltr-term text-xs font-bold">
+              <div className="flex items-center gap-2 shrink-0 ltr-term text-xs font-bold">
                 <span className="text-sky-700">{cat.voltageV}V</span>
                 <span className={isSolar ? 'text-emerald-600' : 'text-amber-700'}>
-                  {isSolar ? `+${Math.abs(watts).toFixed(2)} W` : `${watts.toFixed(2)} W`}
+                  {isSolar ? `+${watts.toFixed(2)} W` : `${watts.toFixed(2)} W`}
                 </span>
                 {isMains ? (
                   <span className="px-1.5 py-0.5 rounded bg-slate-200 text-slate-700 text-[11px]">Mains</span>

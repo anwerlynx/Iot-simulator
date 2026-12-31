@@ -379,6 +379,10 @@ export const Scene3D: React.FC<Scene3DProps> = ({
       const activeSystem = propsRef.current.links.some((l) => l.active);
 
       if (handles) {
+        for (const mx of handles.mixers) {
+          mx.update(dt);
+        }
+
         // 1. Farm reactive world: water flow particles + soil darkening + crop greening
         if (currEnv === 'farm') {
           const valveOpen = currNodes.some((n) => n.kind === 'valve' && n.actuatorOn && !n.isFailed);
@@ -436,7 +440,7 @@ export const Scene3D: React.FC<Scene3DProps> = ({
           }
         }
 
-        // 3. Traffic reactive world: lights cycle & cars brake at red / go on green
+        // 3. Traffic reactive world: lights cycle, cars brake at red / go on green, wheels spin & brake lights glow
         if (currEnv === 'traffic') {
           const isGreen = Math.floor(elapsed / 5) % 2 === 0;
           for (const tl of handles.trafficLightLamps) {
@@ -449,6 +453,14 @@ export const Scene3D: React.FC<Scene3DProps> = ({
               c.mesh.position.x += dt * 4.2 * c.dir;
               if (c.mesh.position.x > 19) c.mesh.position.x = -19;
               if (c.mesh.position.x < -19) c.mesh.position.x = 19;
+              if (c.wheels) {
+                for (const w of c.wheels) w.rotation.x += dt * 6.0;
+              }
+            }
+            if (c.brakeLights) {
+              for (const bl of c.brakeLights) {
+                (bl.material as THREE.MeshBasicMaterial).color.setHex(nearStop ? 0xef4444 : 0x7f1d1d);
+              }
             }
           }
         }
@@ -484,6 +496,14 @@ export const Scene3D: React.FC<Scene3DProps> = ({
             isGw && (propsRef.current.internetCut || n.bufferedReadings > 0 || n.lostReadings > 0)
               ? ` | متخزن: ${n.bufferedReadings}/${n.bufferSize}${n.lostReadings > 0 ? ` (ضاع ${n.lostReadings})` : ''}`
               : '';
+          const hasActiveLink = propsRef.current.links.some(
+            (l) => l.active && (l.fromId === n.id || l.toId === n.id)
+          );
+          const isCloudOrPhone = CATALOG[n.kind].isCloud || CATALOG[n.kind].isPhone;
+          const isDisconnectedEndpoint =
+            (isCloudOrPhone && (!hasActiveLink || propsRef.current.internetCut)) ||
+            (CATALOG[n.kind].isActuator && !propsRef.current.connectedActuatorIds.includes(n.id));
+
           nextLabels.push({
             id: n.id,
             label: n.label + bufSuffix,
@@ -493,6 +513,8 @@ export const Scene3D: React.FC<Scene3DProps> = ({
               ? '#ef4444'
               : !n.hasPower
               ? '#f59e0b'
+              : isDisconnectedEndpoint
+              ? '#64748b'
               : n.powerMode === 'sleep'
               ? '#94a3b8'
               : '#10b981',
@@ -590,6 +612,7 @@ export const Scene3D: React.FC<Scene3DProps> = ({
 
       const isActuatorConnected = connectedActuatorIds.includes(n.id);
       const isOn = n.hasPower && !n.isFailed && isActuatorConnected && n.actuatorOn;
+      mesh.userData.isOn = isOn;
       const cone = mesh.getObjectByName('light_cone') as THREE.Mesh | undefined;
       const pool = mesh.getObjectByName('light_pool') as THREE.Mesh | undefined;
       const lampLight = mesh.getObjectByName('lamp_light') as THREE.PointLight | undefined;
@@ -622,10 +645,24 @@ export const Scene3D: React.FC<Scene3DProps> = ({
       const isSel = n.id === selectedId || n.id === connectFromId;
       mesh.scale.setScalar(isSel ? 1.08 : 1.0);
 
+      const hasActiveLink = links.some((l) => l.active && (l.fromId === n.id || l.toId === n.id));
+      const isCloudOrPhone = CATALOG[n.kind].isCloud || CATALOG[n.kind].isPhone;
+      const isDisconnectedEndpoint =
+        (isCloudOrPhone && (!hasActiveLink || internetCut)) ||
+        (CATALOG[n.kind].isActuator && !isActuatorConnected);
+
       const led = mesh.getObjectByName('status_led') as THREE.Mesh | undefined;
       if (led) {
         (led.material as THREE.MeshBasicMaterial).color.setHex(
-          n.isFailed ? 0xef4444 : !n.hasPower ? 0xf59e0b : n.powerMode === 'sleep' ? 0x94a3b8 : 0x22c55e
+          n.isFailed
+            ? 0xef4444
+            : !n.hasPower
+            ? 0xf59e0b
+            : isDisconnectedEndpoint
+            ? 0x64748b
+            : n.powerMode === 'sleep'
+            ? 0x94a3b8
+            : 0x22c55e
         );
       }
       const ring = mesh.getObjectByName('select_ring') as THREE.Mesh | undefined;
@@ -649,23 +686,7 @@ export const Scene3D: React.FC<Scene3DProps> = ({
         const toPxX = (x: number) => ((x + 22) / 44) * canvas.width;
         const toPxZ = (z: number) => ((z + 18) / 36) * canvas.height;
 
-        // Red uncovered halos around uncovered nodes
-        for (const n of nodes) {
-          if (CATALOG[n.kind].isCloud || CATALOG[n.kind].isPhone) continue;
-          if (!n.isCovered && n.radio !== 'none') {
-            const px = toPxX(n.x);
-            const pz = toPxZ(n.z);
-            const grad = ctx.createRadialGradient(px, pz, 2, px, pz, 24);
-            grad.addColorStop(0, 'rgba(239, 68, 68, 0.72)');
-            grad.addColorStop(1, 'rgba(239, 68, 68, 0)');
-            ctx.fillStyle = grad;
-            ctx.beginPath();
-            ctx.arc(px, pz, 24, 0, Math.PI * 2);
-            ctx.fill();
-          }
-        }
-
-        // Green covered gradients around Gateway & active Routers
+        // Green covered rings around Gateway & active Routers
         for (const n of nodes) {
           const isRelay =
             n.hasPower &&
@@ -677,18 +698,51 @@ export const Scene3D: React.FC<Scene3DProps> = ({
           const pz = toPxZ(n.z);
           const pr = (r / 44) * canvas.width;
           const grad = ctx.createRadialGradient(px, pz, 4, px, pz, pr);
-          grad.addColorStop(0, 'rgba(16, 185, 129, 0.45)');
-          grad.addColorStop(0.85, 'rgba(16, 185, 129, 0.2)');
-          grad.addColorStop(1, 'rgba(16, 185, 129, 0)');
+          grad.addColorStop(0, 'rgba(16, 185, 129, 0.22)');
+          grad.addColorStop(0.85, 'rgba(16, 185, 129, 0.12)');
+          grad.addColorStop(1, 'rgba(16, 185, 129, 0.02)');
           ctx.fillStyle = grad;
           ctx.beginPath();
           ctx.arc(px, pz, pr, 0, Math.PI * 2);
           ctx.fill();
+
+          ctx.save();
+          ctx.strokeStyle = 'rgba(16, 185, 129, 0.85)';
+          ctx.lineWidth = 2.5;
+          ctx.setLineDash([8, 6]);
+          ctx.beginPath();
+          ctx.arc(px, pz, pr, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.restore();
+        }
+
+        // Red uncovered halos around uncovered nodes
+        for (const n of nodes) {
+          if (CATALOG[n.kind].isCloud || CATALOG[n.kind].isPhone) continue;
+          if (!n.isCovered && n.radio !== 'none') {
+            const px = toPxX(n.x);
+            const pz = toPxZ(n.z);
+            const grad = ctx.createRadialGradient(px, pz, 2, px, pz, 22);
+            grad.addColorStop(0, 'rgba(239, 68, 68, 0.65)');
+            grad.addColorStop(1, 'rgba(239, 68, 68, 0)');
+            ctx.fillStyle = grad;
+            ctx.beginPath();
+            ctx.arc(px, pz, 22, 0, Math.PI * 2);
+            ctx.fill();
+
+            ctx.save();
+            ctx.strokeStyle = 'rgba(239, 68, 68, 0.9)';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.arc(px, pz, 18, 0, Math.PI * 2);
+            ctx.stroke();
+            ctx.restore();
+          }
         }
         tex.needsUpdate = true;
       }
     }
-  }, [nodes, selectedId, connectFromId, showCoverage, mode, envId, internetCut, connectedActuatorIds]);
+  }, [nodes, links, selectedId, connectFromId, showCoverage, mode, envId, internetCut, connectedActuatorIds]);
 
   // Sync thicker glowing links & protocol-colored packet pulses
   useEffect(() => {
@@ -824,6 +878,19 @@ export const Scene3D: React.FC<Scene3DProps> = ({
           : 'cursor-grab active:cursor-grabbing'
       }`}
     >
+      {(showCoverage || mode === 'connect') && (
+        <div className="pointer-events-none fixed bottom-24 left-3 z-20 flex items-center gap-3 px-3 py-1.5 rounded-xl bg-slate-900/85 text-white text-xs font-semibold border border-white/15 backdrop-blur-md">
+          <span className="flex items-center gap-1.5">
+            <span className="w-3 h-3 rounded-full bg-emerald-500/40 border border-emerald-400 inline-block" />
+            منطقة مغطاة (Covered)
+          </span>
+          <span className="flex items-center gap-1.5">
+            <span className="w-3 h-3 rounded-full bg-red-500/50 border border-red-400 inline-block" />
+            خارج التغطية (Uncovered)
+          </span>
+        </div>
+      )}
+
       {/* 3D Projected Labels & Protocol Chips (strictly z-index: 10) */}
       <div className="scene-label-layer absolute inset-0 overflow-hidden">
         {linkChips.map((c) => (

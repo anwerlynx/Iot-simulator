@@ -53,9 +53,17 @@ export function validatePlacement(
   kind: ComponentKind,
   x: number,
   z: number,
-  envId: EnvId
+  envId: EnvId,
+  existingNodes: SimNode[] = []
 ): PlacementResult {
   const item = CATALOG[kind];
+
+  if (item.isGateway && existingNodes.some((n) => CATALOG[n.kind].isGateway)) {
+    return {
+      ok: false,
+      errorAr: 'شبكة ZigBee فيها منسّق واحد فقط (Coordinator / Gateway)! مينفعش تحط بوابتين في نفس الشبكة.',
+    };
+  }
 
   if (envId === 'farm') {
     const inBed = isInsideFarmBed(x, z);
@@ -729,8 +737,16 @@ export function evaluateSimulation(
     stopReasonAr =
       'القراءة وصلت الموبايل بنجاح! (اختياري: وصّل مشغّل زي محبس أو لمبة بالبوردة عشان تتحكم فيه).';
   } else {
+    const allSensors = Array.from(nodeMap.values()).filter((n) => CATALOG[n.kind].isSensor);
+    const allActuators = Array.from(nodeMap.values()).filter((n) => CATALOG[n.kind].isActuator);
+    const unreachedSensors = allSensors.filter((s) => !connectedSensorIds.includes(s.id)).length;
+    const unreachedActuators = allActuators.filter((a) => !connectedActuatorIds.includes(a.id)).length;
+    const totalMissing = unreachedSensors + unreachedActuators;
     furthestStage = 'actuator';
-    stopReasonAr = 'النظام كامل وشغال من الحساس لحد الموبايل والمشغّل!';
+    stopReasonAr =
+      totalMissing > 0
+        ? `القراءة وصلت الموبايل! لكن لسه فيه ${totalMissing} قطعة غير متصلة بالشبكة (مفصولة أو مطفية).`
+        : 'النظام كامل وشغال من الحساس لحد الموبايل والمشغّل!';
   }
 
   const stages: JourneyStage[] = [

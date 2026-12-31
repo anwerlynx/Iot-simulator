@@ -12,11 +12,13 @@ import {
 } from 'lucide-react';
 import { CATALOG } from '../data/catalog';
 import { getImage } from '../data/images';
-import type { PowerMode, RadioType, SimNode } from '../types/sim';
+import type { PowerMode, RadioType, SimLink, SimNode } from '../types/sim';
 
 interface DetailsPanelProps {
   node: SimNode;
   allNodes: SimNode[];
+  links: SimLink[];
+  connectedActuatorIds: string[];
   isLight: boolean;
   onClose: () => void;
   onUpdate: (id: string, patch: Partial<SimNode>) => void;
@@ -27,6 +29,8 @@ interface DetailsPanelProps {
 export const DetailsPanel: React.FC<DetailsPanelProps> = ({
   node,
   allNodes,
+  links,
+  connectedActuatorIds,
   isLight,
   onClose,
   onUpdate,
@@ -55,7 +59,7 @@ export const DetailsPanel: React.FC<DetailsPanelProps> = ({
   const boxCls = isLight ? 'bg-slate-100 border border-slate-200' : 'bg-white/5 border border-white/10';
 
   return (
-    <div className={`ui-modal-layer fixed top-24 right-3 sm:right-4 w-[calc(100vw-24px)] sm:w-84 max-h-[72vh] rounded-2xl flex flex-col overflow-hidden ${panelCls}`}>
+    <div className={`ui-modal-layer fixed top-24 right-3 sm:right-4 w-[calc(100vw-24px)] sm:w-72 max-h-[68vh] rounded-2xl flex flex-col overflow-hidden ${panelCls}`}>
       <div className={`flex items-center gap-3 p-3.5 border-b ${isLight ? 'border-slate-200' : 'border-white/10'}`}>
         <img
           src={imgSrc}
@@ -141,14 +145,24 @@ export const DetailsPanel: React.FC<DetailsPanelProps> = ({
             </span>
           </div>
           {(() => {
-            const isMains = ['gateway', 'street_pole', 'smart_bulb', 'thermostat', 'cell_tower', 'raspberry_pi'].includes(node.kind);
-            const activeMa = node.kind === 'valve' && !node.actuatorOn ? 0 : effectiveMa;
+            const fedByDc = links.some((l) => {
+              if (l.linkType !== 'wired_power' || !l.active) return false;
+              const otherId = l.fromId === node.id ? l.toId : l.toId === node.id ? l.fromId : null;
+              if (!otherId) return false;
+              const other = allNodes.find((x) => x.id === otherId);
+              return other ? other.kind === 'battery' || other.kind === 'solar_panel' : false;
+            });
+            const isMains = ['gateway', 'street_pole', 'smart_bulb', 'thermostat', 'cell_tower', 'raspberry_pi'].includes(node.kind) && !fedByDc;
+            const isActOff = cat.isActuator && (!node.actuatorOn || !connectedActuatorIds.includes(node.id));
+            const activeMa = !node.hasPower || node.isFailed || isActOff ? 0 : effectiveMa;
             const watts = (cat.voltageV * (activeMa / 1000)).toFixed(2);
             return (
               <div className="grid grid-cols-2 gap-1.5 text-xs">
                 <div>الجهد: <span className="ltr-term font-bold">{cat.voltageV}V</span></div>
                 <div>القدرة: <span className="ltr-term font-bold">{watts} W</span></div>
-                <div className="col-span-2 opacity-80">المصدر: {cat.powerSourceDescAr}</div>
+                <div className="col-span-2 opacity-80">
+                  المصدر: {fedByDc ? 'تغذية شمسية / بطارية DC' : cat.powerSourceDescAr}
+                </div>
                 {!cat.isCloud && !cat.isPhone && (
                   <div className="col-span-2 flex items-center justify-between font-semibold">
                     {isMains ? (

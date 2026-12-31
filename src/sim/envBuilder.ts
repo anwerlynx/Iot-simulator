@@ -1,14 +1,12 @@
 import * as THREE from 'three';
 import { FARM_BEDS } from './rules';
-import { loadGlb, normalizeModel } from './gltfKit';
+import { loadGlb, loadGlbFull, normalizeModel } from './gltfKit';
 import {
   createAsphaltTexture,
   createFactoryFloorTexture,
   createGrassSoilTexture,
-  createRoofTexture,
   createSkyDomeTexture,
   createTilledSoilTexture,
-  createWoodFloorTexture,
 } from './textures';
 import type { EnvId } from '../types/sim';
 
@@ -19,11 +17,18 @@ export interface EnvHandles {
   soilMats: { bedId: number; mat: THREE.MeshStandardMaterial }[];
   waterParticles: THREE.Mesh[];
   tankWaterMesh: THREE.Mesh | null;
-  trafficCars: { mesh: THREE.Group; dir: 1 | -1; axis: 'x' | 'z' }[];
+  trafficCars: {
+    mesh: THREE.Group;
+    dir: 1 | -1;
+    axis: 'x' | 'z';
+    wheels?: THREE.Object3D[];
+    brakeLights?: THREE.Mesh[];
+  }[];
   trafficLightLamps: { red: THREE.Mesh; green: THREE.Mesh }[];
   conveyorBoxes: THREE.Mesh[];
   robotArm: THREE.Group | null;
   factoryGears: THREE.Mesh[];
+  mixers: THREE.AnimationMixer[];
 }
 
 function addDioramaBase(group: THREE.Group, w: number, d: number) {
@@ -142,6 +147,7 @@ export function buildEnvironment(
     conveyorBoxes: [],
     robotArm: null,
     factoryGears: [],
+    mixers: [],
   };
 
   const isNight = envId === 'street';
@@ -198,34 +204,7 @@ export function buildEnvironment(
       envGroup.add(rim);
     }
 
-    // Arched Translucent Greenhouse in the back center (like reference image!)
-    const gh = new THREE.Group();
-    gh.position.set(0, 0, -9.5);
-    const archGeo = new THREE.CylinderGeometry(2.8, 2.8, 6.4, 16, 1, false, 0, Math.PI);
-    const archMat = new THREE.MeshStandardMaterial({
-      color: 0xe0f2fe,
-      transparent: true,
-      opacity: 0.42,
-      roughness: 0.15,
-      side: THREE.DoubleSide,
-    });
-    const arch = new THREE.Mesh(archGeo, archMat);
-    arch.rotation.z = Math.PI / 2;
-    arch.rotation.y = Math.PI / 2;
-    arch.position.y = 1.1;
-    const ghBase = new THREE.Mesh(
-      new THREE.BoxGeometry(5.6, 1.1, 6.4),
-      new THREE.MeshStandardMaterial({ color: 0xf1f5f9, roughness: 0.6 })
-    );
-    ghBase.position.y = 0.55;
-    // Front OLED status screen on greenhouse
-    const oled = new THREE.Mesh(
-      new THREE.BoxGeometry(1.6, 0.75, 0.12),
-      new THREE.MeshStandardMaterial({ color: 0x0f172a, emissive: 0x0284c7, emissiveIntensity: 0.6 })
-    );
-    oled.position.set(0, 1.9, 3.22);
-    gh.add(arch, ghBase, oled);
-    envGroup.add(gh);
+    // Farm barn & backdrop come from farm-v2.glb
 
     const dryTex = createTilledSoilTexture(false);
     // 6 raised planting beds with white picket fences & lush crops
@@ -328,34 +307,7 @@ export function buildEnvironment(
       handles.waterParticles.push(drop);
     }
 
-    // Farmer's House (scaled properly vs tank!)
-    const house = new THREE.Group();
-    house.position.set(-12.5, 0, -10.5);
-    const walls = new THREE.Mesh(
-      new THREE.BoxGeometry(5.0, 3.0, 4.2),
-      new THREE.MeshStandardMaterial({ color: 0xfef3c7, roughness: 0.8 })
-    );
-    walls.position.y = 1.5;
-    walls.castShadow = true;
-    const roof = new THREE.Mesh(
-      new THREE.ConeGeometry(4.0, 1.8, 4),
-      new THREE.MeshStandardMaterial({ map: createRoofTexture(), roughness: 0.7 })
-    );
-    roof.position.y = 3.9;
-    roof.rotation.y = Math.PI / 4;
-    const door = new THREE.Mesh(
-      new THREE.BoxGeometry(0.9, 1.75, 0.12),
-      new THREE.MeshStandardMaterial({ color: 0x78350f, roughness: 0.7 })
-    );
-    door.position.set(0, 0.88, 2.12);
-    const winMat = new THREE.MeshStandardMaterial({ color: 0x38bdf8, roughness: 0.2 });
-    const w1 = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.8, 0.12), winMat);
-    w1.position.set(-1.4, 1.65, 2.12);
-    const w2 = w1.clone();
-    w2.position.x = 1.4;
-    house.add(walls, roof, door, w1, w2);
-    envGroup.add(house);
-
+    // Farmer's House & Barn are provided by farm-v2.glb; keep yard trees
     addTree(envGroup, 15, -11, 1.2);
     addTree(envGroup, 16, 9, 1.0);
     addTree(envGroup, -16, 10, 1.1);
@@ -369,79 +321,14 @@ export function buildEnvironment(
     yard.receiveShadow = true;
     envGroup.add(yard);
 
-    // Cutaway house with wood floor, kitchen tile zone, walls, windows, AC, sofa, bed, table
-    const floor = new THREE.Mesh(
-      new THREE.BoxGeometry(20, 0.18, 15),
-      new THREE.MeshStandardMaterial({ map: createWoodFloorTexture(), roughness: 0.65 })
+    // Exterior driveway/patio pad & yard trees (interior rooms come from house-interior.glb)
+    const patio = new THREE.Mesh(
+      new THREE.BoxGeometry(22, 0.14, 16),
+      new THREE.MeshStandardMaterial({ color: 0xcbd5e1, roughness: 0.75 })
     );
-    floor.position.set(0, 0.09, 0);
-    floor.receiveShadow = true;
-    envGroup.add(floor);
-
-    const tileZone = new THREE.Mesh(
-      new THREE.BoxGeometry(8.5, 0.2, 6.2),
-      new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.35 })
-    );
-    tileZone.position.set(5.5, 0.1, 4.2);
-    envGroup.add(tileZone);
-
-    const wallMat = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.65 });
-    const walls: [number, number, number, number, number][] = [
-      [0, -7.5, 20, 2.8, 0.28],
-      [-10, 0, 0.28, 2.8, 15],
-      [10, 0, 0.28, 2.8, 15],
-      [-4.5, 7.5, 11, 2.8, 0.28],
-      [5.5, 7.5, 9, 2.8, 0.28],
-      [0, -1.5, 0.24, 2.5, 12],
-    ];
-    for (const [x, z, w, h, d] of walls) {
-      const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), wallMat);
-      m.position.set(x, h / 2 + 0.18, z);
-      m.castShadow = true;
-      m.receiveShadow = true;
-      envGroup.add(m);
-    }
-
-    // Wall AC unit
-    const ac = new THREE.Mesh(
-      new THREE.BoxGeometry(2.2, 0.65, 0.5),
-      new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.3 })
-    );
-    ac.position.set(-4.5, 2.3, -7.15);
-    envGroup.add(ac);
-
-    // Living room sofa + cushions + rug + coffee table
-    const rug = new THREE.Mesh(
-      new THREE.BoxGeometry(4.5, 0.04, 3.2),
-      new THREE.MeshStandardMaterial({ color: 0xfde68a, roughness: 0.9 })
-    );
-    rug.position.set(-5.2, 0.2, 1.5);
-    const sofa = new THREE.Mesh(
-      new THREE.BoxGeometry(3.4, 0.85, 1.35),
-      new THREE.MeshStandardMaterial({ color: 0x0284c7, roughness: 0.7 })
-    );
-    sofa.position.set(-5.2, 0.6, 2.8);
-    const table = new THREE.Mesh(
-      new THREE.BoxGeometry(1.9, 0.45, 1.0),
-      new THREE.MeshStandardMaterial({ color: 0x78350f, roughness: 0.6 })
-    );
-    table.position.set(-5.2, 0.4, 0.7);
-    const bed = new THREE.Mesh(
-      new THREE.BoxGeometry(2.8, 0.62, 3.6),
-      new THREE.MeshStandardMaterial({ color: 0xbae6fd, roughness: 0.7 })
-    );
-    bed.position.set(5.5, 0.48, -3.5);
-    const pillow = new THREE.Mesh(
-      new THREE.BoxGeometry(1.8, 0.2, 0.7),
-      new THREE.MeshStandardMaterial({ color: 0xffffff })
-    );
-    pillow.position.set(5.5, 0.86, -4.8);
-    const counter = new THREE.Mesh(
-      new THREE.BoxGeometry(4.2, 1.05, 1.2),
-      new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.4 })
-    );
-    counter.position.set(5.5, 0.68, 5.2);
-    envGroup.add(rug, sofa, table, bed, pillow, counter);
+    patio.position.set(0, 0.07, 0);
+    patio.receiveShadow = true;
+    envGroup.add(patio);
 
     addTree(envGroup, -14, -9, 1.1);
     addTree(envGroup, 14, 9, 1.0);
@@ -589,19 +476,7 @@ export function buildEnvironment(
       handles.trafficCars.push({ mesh: car, dir, axis: 'x' });
     }
 
-    for (const [bx, bz, bh, col] of [
-      [-12, -9.5, 5.5, 0x64748b],
-      [12, -9.5, 7.0, 0x475569],
-      [12, 9.5, 4.8, 0x94a3b8],
-    ] as [number, number, number, number][]) {
-      const b = new THREE.Mesh(
-        new THREE.BoxGeometry(5, bh, 5),
-        new THREE.MeshStandardMaterial({ color: col, roughness: 0.7 })
-      );
-      b.position.set(bx, bh / 2, bz);
-      b.castShadow = true;
-      envGroup.add(b);
-    }
+    // Surrounding city buildings come from low-poly-city.glb
     addTree(envGroup, -10, 9, 1.1);
     addTree(envGroup, -14, 7, 0.9);
   } else if (envId === 'street') {
@@ -666,7 +541,7 @@ export function buildEnvironment(
 
   const token = ++envBuildSeq;
   envGroup.userData.buildToken = token;
-  void hydrateEnvironmentGlbs(envId, envGroup, token);
+  void hydrateEnvironmentGlbs(envId, envGroup, handles, token);
 
   return handles;
 }
@@ -677,28 +552,90 @@ async function placeGlbProp(
   url: string,
   pos: [number, number, number],
   targetDim: number,
-  opts: { matchAxis?: 'max' | 'y'; rotationY?: number } = {}
+  opts: { matchAxis?: 'max' | 'y'; rotationY?: number; mixers?: THREE.AnimationMixer[]; stripSkybox?: boolean } = {}
+): Promise<THREE.Group | null> {
+  const loaded = await loadGlbFull(url);
+  if (!loaded || envGroup.userData.buildToken !== token) return null;
+  const sceneClone = loaded.scene.clone(true);
+  if (opts.stripSkybox) {
+    sceneClone.traverse((obj) => {
+      if ((obj as THREE.Mesh).isMesh) {
+        const mesh = obj as THREE.Mesh;
+        if (/sky|sphere|dome|env/i.test(mesh.name)) {
+          mesh.visible = false;
+        } else {
+          mesh.geometry.computeBoundingSphere();
+          const r = mesh.geometry.boundingSphere?.radius ?? 0;
+          if (r > 15) mesh.visible = false;
+        }
+      }
+    });
+  }
+  const prop = normalizeModel(sceneClone, targetDim, 0, opts);
+  prop.position.set(pos[0], pos[1], pos[2]);
+  envGroup.add(prop);
+
+  if (opts.mixers && loaded.animations.length > 0) {
+    const mixer = new THREE.AnimationMixer(prop.children[0]);
+    for (const clip of loaded.animations) {
+      mixer.clipAction(clip).play();
+    }
+    opts.mixers.push(mixer);
+  }
+  return prop;
+}
+
+async function swapTrafficVehicle(
+  carEntry: EnvHandles['trafficCars'][number],
+  token: number,
+  envGroup: THREE.Group,
+  url: string,
+  targetLength: number
 ) {
   const raw = await loadGlb(url);
   if (!raw || envGroup.userData.buildToken !== token) return;
-  const prop = normalizeModel(raw, targetDim, 0, opts);
-  prop.position.set(pos[0], pos[1], pos[2]);
-  envGroup.add(prop);
+  const box = new THREE.Box3().setFromObject(raw);
+  const sz = new THREE.Vector3();
+  box.getSize(sz);
+  const rotY = sz.z > sz.x ? Math.PI / 2 : 0;
+  const model = normalizeModel(raw, targetLength, 0, { rotationY: rotY });
+  const wheels: THREE.Object3D[] = [];
+  model.traverse((obj) => {
+    if (/wheel/i.test(obj.name)) wheels.push(obj);
+  });
+  const brakeMat = new THREE.MeshBasicMaterial({ color: 0x7f1d1d });
+  const b1 = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.14, 0.24), brakeMat);
+  b1.position.set(-targetLength * 0.46, 0.5, 0.36);
+  const b2 = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.14, 0.24), brakeMat);
+  b2.position.set(-targetLength * 0.46, 0.5, -0.36);
+  model.add(b1, b2);
+
+  while (carEntry.mesh.children.length > 0) {
+    carEntry.mesh.remove(carEntry.mesh.children[0]);
+  }
+  carEntry.mesh.add(model);
+  carEntry.wheels = wheels;
+  carEntry.brakeLights = [b1, b2];
 }
 
-async function hydrateEnvironmentGlbs(envId: EnvId, envGroup: THREE.Group, token: number) {
+async function hydrateEnvironmentGlbs(
+  envId: EnvId,
+  envGroup: THREE.Group,
+  handles: EnvHandles,
+  token: number
+) {
   if (envId === 'farm') {
     await Promise.all([
+      placeGlbProp(envGroup, token, './models/farm/farm-v2.glb', [0, -0.02, -11.5], 12.0),
       placeGlbProp(envGroup, token, './models/farm/tractor.glb', [12.5, 0, -5.5], 3.4, { rotationY: -Math.PI / 5 }),
-      placeGlbProp(envGroup, token, './models/farm/water-tank.glb', [-14.2, 0, 5.8], 4.2, { matchAxis: 'y' }),
       placeGlbProp(envGroup, token, './models/farm/weather-station.glb', [11.5, 0, 6.2], 3.2, { matchAxis: 'y' }),
       placeGlbProp(envGroup, token, './models/farm/sprinkler.glb', [0, 0.2, 0], 1.1),
       placeGlbProp(envGroup, token, './models/farm/sprinkler.glb', [6, 0.2, 0], 1.1),
-      placeGlbProp(envGroup, token, './models/farm/greenhouse.glb', [11.2, 0, -10.5], 5.6),
       placeGlbProp(envGroup, token, './models/shared/trees.glb', [-16.2, 0, 10.5], 6.5),
     ]);
   } else if (envId === 'home') {
     await Promise.all([
+      placeGlbProp(envGroup, token, './models/home/house-interior.glb', [0, 0.08, 0], 20.5),
       placeGlbProp(envGroup, token, './models/home/ac-unit.glb', [-4.5, 2.05, -7.12], 2.2),
       placeGlbProp(envGroup, token, './models/home/smoke-detector.glb', [5.5, 2.45, -7.12], 0.55),
       placeGlbProp(envGroup, token, './models/shared/trees.glb', [-14.2, 0, -9.2], 6.2),
@@ -706,28 +643,36 @@ async function hydrateEnvironmentGlbs(envId: EnvId, envGroup: THREE.Group, token
     ]);
   } else if (envId === 'factory') {
     await Promise.all([
-      placeGlbProp(envGroup, token, './models/factory/forklift.glb', [11.5, 0, 8.5], 3.4, { rotationY: -Math.PI / 3 }),
-      placeGlbProp(envGroup, token, './models/factory/shelving.glb', [4.5, 0, -11.5], 4.2, { matchAxis: 'y' }),
-      placeGlbProp(envGroup, token, './models/factory/shelving.glb', [10.5, 0, -11.5], 4.2, { matchAxis: 'y' }),
-      placeGlbProp(envGroup, token, './models/factory/factory-assets.glb', [-12.0, 0, 8.5], 4.8),
+      placeGlbProp(envGroup, token, './models/factory/warehouse-slice.glb', [0, 0, -10.5], 18.0, { stripSkybox: true }),
+      placeGlbProp(envGroup, token, './models/factory/conveyor.glb', [0, 0, 4.5], 8.5, { mixers: handles.mixers }),
+      placeGlbProp(envGroup, token, './models/factory/robot-arm.glb', [0, 0, 1.5], 3.4, { matchAxis: 'y', mixers: handles.mixers }),
+      placeGlbProp(envGroup, token, './models/factory/forklift-rig.glb', [11.5, 0, 8.2], 3.6, { rotationY: -Math.PI / 3, mixers: handles.mixers }),
+      placeGlbProp(envGroup, token, './models/factory/shelving.glb', [4.5, 0, -11.2], 4.2, { matchAxis: 'y' }),
+      placeGlbProp(envGroup, token, './models/factory/shelving.glb', [10.5, 0, -11.2], 4.2, { matchAxis: 'y' }),
     ]);
   } else if (envId === 'traffic') {
     await Promise.all([
+      placeGlbProp(envGroup, token, './models/traffic/low-poly-city.glb', [-11.5, 0, -10.0], 13.5),
       placeGlbProp(envGroup, token, './models/traffic/traffic-lights.glb', [-5.2, 0, -5.2], 4.0, { matchAxis: 'y' }),
       placeGlbProp(envGroup, token, './models/traffic/traffic-lights.glb', [5.2, 0, 5.2], 4.0, { matchAxis: 'y', rotationY: Math.PI }),
       placeGlbProp(envGroup, token, './models/traffic/pedestrian-light.glb', [-5.2, 0, 5.2], 3.2, { matchAxis: 'y' }),
       placeGlbProp(envGroup, token, './models/traffic/pedestrian-light.glb', [5.2, 0, -5.2], 3.2, { matchAxis: 'y', rotationY: Math.PI }),
-      placeGlbProp(envGroup, token, './models/traffic/bus.glb', [11.5, 0.03, 5.2], 4.8, { rotationY: Math.PI / 2 }),
+      placeGlbProp(envGroup, token, './models/street/lamppost-cctv.glb', [6.5, 0, -6.5], 4.8, { matchAxis: 'y' }),
       placeGlbProp(envGroup, token, './models/traffic/bus-stop.glb', [11.5, 0, 7.8], 3.4),
       placeGlbProp(envGroup, token, './models/shared/trees.glb', [-12.5, 0, 9.2], 5.5),
+      handles.trafficCars[0] && swapTrafficVehicle(handles.trafficCars[0], token, envGroup, './models/traffic/sedan.glb', 3.4),
+      handles.trafficCars[1] && swapTrafficVehicle(handles.trafficCars[1], token, envGroup, './models/traffic/van.glb', 4.0),
+      handles.trafficCars[2] && swapTrafficVehicle(handles.trafficCars[2], token, envGroup, './models/traffic/bus.glb', 5.2),
+      handles.trafficCars[3] && swapTrafficVehicle(handles.trafficCars[3], token, envGroup, './models/traffic/sedan.glb', 3.4),
     ]);
   } else if (envId === 'street') {
     await Promise.all([
-      placeGlbProp(envGroup, token, './models/street/double-lamp.glb', [-8, 0, -2.2], 4.6, { matchAxis: 'y' }),
-      placeGlbProp(envGroup, token, './models/street/double-lamp.glb', [0, 0, -2.2], 4.6, { matchAxis: 'y' }),
-      placeGlbProp(envGroup, token, './models/street/double-lamp.glb', [8, 0, -2.2], 4.6, { matchAxis: 'y' }),
+      placeGlbProp(envGroup, token, './models/street/restaurant-street.glb', [0, 0, -10.5], 18.0),
+      placeGlbProp(envGroup, token, './models/street/lamppost-cctv.glb', [-12.5, 0, -2.5], 4.8, { matchAxis: 'y' }),
       placeGlbProp(envGroup, token, './models/shared/bench.glb', [-4, 0.22, -5.0], 2.0),
       placeGlbProp(envGroup, token, './models/shared/bench.glb', [4, 0.22, -5.0], 2.0),
+      placeGlbProp(envGroup, token, './models/traffic/sedan.glb', [-6.5, 0.03, 3.2], 3.4, { rotationY: Math.PI / 2 }),
+      placeGlbProp(envGroup, token, './models/traffic/van.glb', [7.5, 0.03, 1.2], 4.0, { rotationY: -Math.PI / 2 }),
       placeGlbProp(envGroup, token, './models/shared/trees.glb', [-15.2, 0, -4.5], 5.2),
     ]);
   }

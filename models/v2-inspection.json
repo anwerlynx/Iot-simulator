@@ -1,0 +1,479 @@
+[
+  {
+    "out": "farm/farm-v2.glb",
+    "rawSize": 5515788,
+    "optSize": 3722332,
+    "animNames": [],
+    "nodeNames": [
+      "Plane.007_0",
+      "Plane.006_0",
+      "Plane.008_0",
+      "Plane.004_0",
+      "Plane.003_0",
+      "Plane.001_0",
+      "Cylinder.001_0",
+      "Cylinder.000_0",
+      "Cube.002_0",
+      "Cube.000_0",
+      "Cube.001_0",
+      "Sphere.001_0",
+      "Plane_0",
+      "Plane.005_0",
+      "Cube.014_0"
+    ]
+  },
+  {
+    "out": "home/house-interior.glb",
+    "rawSize": 8347904,
+    "optSize": 4101544,
+    "animNames": [],
+    "nodeNames": [
+      "pCube16_pareti_casa_0",
+      "pCube21_pavimento_primo_piano_0",
+      "pCube22_gradini_0",
+      "pCube23_gradini_0",
+      "pCube24_gradini_0",
+      "pCube25_gradini_0",
+      "pCube26_gradini_0",
+      "pCube27_gradini_0",
+      "pCube28_gradini_0",
+      "pCube29_gradini_0",
+      "pCube30_gradini_0",
+      "pCube31_gradini_0",
+      "pCube32_gradini_0",
+      "pCube33_gradini_0",
+      "pCube34_gradini_0"
+    ]
+  },
+  {
+    "out": "factory/warehouse-slice.glb",
+    "rawSize": 28305228,
+    "optSize": 2042152,
+    "animNames": [],
+    "nodeNames": [
+      "Cube_Material.010_0",
+      "Cube.001_������_0",
+      "Cube.002_������_0",
+      "Cube.003_������_0",
+      "Cube.004_������_0",
+      "Cube.005_Material.008_0",
+      "Cube.006_Material.006_0",
+      "Cube.007_Material.006_0",
+      "Cube.008_Material.007_0",
+      "Cube.009_Material.006_0",
+      "Cube.010_Material.008_0",
+      "Cube.011_Material.010_0",
+      "Cube.012_Material.010_0",
+      "Cube.013_Material.010_0",
+      "Cube.014_Material.014_0"
+    ]
+  },
+  {
+    "out": "traffic/low-poly-city.glb",
+    "rawSize": 10031184,
+    "optSize": 5635636,
+    "animNames": [],
+    "nodeNames": [
+      "(base) casa 1_Colore_0",
+      "Casa_Colore_0",
+      "Tenda_Colore_0",
+      "Supporto tenda_Colore_0",
+      "Porta e finestre_Colore_0",
+      "Cube.005_Colore_0",
+      "Tetto_Colore_0",
+      "Fondamenta_Colore_0",
+      "Tubi Cassetta_Colore_0",
+      "Vetri_Vetro_0",
+      "rocce_Colore_0",
+      "(base).001_Colore_0",
+      "Cube_Colore_0",
+      "Plane.003_Colore_0",
+      "Plane.009_Colore_0"
+    ]
+  },
+  {
+    "out": "street/restaurant-street.glb",
+    "rawSize": 39184388,
+    "optSize": 12734524,
+    "animNames": [
+      "Take 001"
+    ],
+    "nodeNames": [
+      "unnamed",
+      "unnamed",
+      "unnamed",
+      "unnamed",
+      "unnamed",
+      "unnamed",
+      "unnamed",
+      "unnamed",
+      "unnamed",
+      "unnamed",
+      "unnamed",
+      "unnamed",
+      "unnamed",
+      "unnamed",
+      "unnamed"
+    ]
+  },
+  {
+    "out": "traffic/sedan.glb",
+    "rawSize": 8421216,
+    "optSize": 1831488,
+    "animNames": [],
+    "nodeNames": [
+      "ELANTRA_BODY_BlackPlastic_0",
+      "ELANTRA_BODY_Car_0",
+      "ELANTRA_BODY_Metal_0",
+      "ELANTRA_BODY_Bottom_0",
+      "Wheels_Wheel_0",
+      "Wheels_Metal_0",
+      "ELANTRA_BODY.002_Glass_0",
+      "ELANTRA_BODY.005_Metal_0",
+      "ELANTRA_BODY.007_Car_0",
+      "Cylinder.002_BlackPlastic_0",
+      "Cylinder.003_BlackPlastic_0",
+      "ELANTRA_BODY.001_Glass_0",
+      "ELANTRA_BODY.004_RedLight_0",
+      "ELANTRA_BODY.006_RedLight_0",
+      "ELANTRA_BODY.008_Windows_0"
+    ]
+  },
+  {
+    "out": "traffic/van.glb",
+    "rawSize": 35052280,
+    "optSize": 1388988,
+    "animNames": [],
+    "nodeNames": [
+      "bumper_front_ply_van_european_delivery_trim_shd_0",
+      "ignition_ply_van_european_delivery_body_shd_0",
+      "shifter_ply_van_european_delivery_trim_shd_0",
+      "pCube69_van_european_delivery_trim_shd_0",
+      "pCube71_van_european_delivery_trim_shd_0",
+      "seat_front_ply_van_european_delivery_trim_shd_0",
+      "pCube75_van_european_delivery_trim_shd_0",
+      "pCube69_van_european_delivery_trim_shd_0",
+      "pCube71_van_european_delivery_trim_shd_0",
+      "seat_front_ply_van_european_delivery_trim_shd_0",
+      "pCube75_van_european_delivery_trim_shd_0",
+      "steeringWheel_ply_van_european_delivery_trim_shd_0",
+      "pCube68_van_european_delivery_trim_shd_0",
+      "pCylinder60_van_european_delivery_trim_shd_0",
+      "indicator_knob_ply_van_european_delivery_trim_shd_0"
+    ]
+  },
+  {
+    "out": "traffic/city-bus.glb",
+    "rawSize": 9661140,
+    "optSize": 706012,
+    "animNames": [],
+    "nodeNames": [
+      "Wheel_FL_BusWheel_0",
+      "Wheel_RL_BusWheel_0",
+      "Wheel_RR_BusWheel_0",
+      "Wheel_FR_BusWheel_0",
+      "RoAZ_Low_RoAZ_5236_0",
+      "RoAZ_Low_Mirrors_0",
+      "RoAZ_Interior_Roaz5236_Interior_0",
+      "RoAZ_Interior_Roaz5236_IntDoors_0",
+      "ShadowPlane_RoAZ_5236_Shadow_0",
+      "Skeleton",
+      "Bone_Main_00",
+      "Bone_Door_6_01",
+      "Bone_Door_6_end_08",
+      "Bone_Door_5_02",
+      "Bone_Door_5_end_09"
+    ]
+  },
+  {
+    "out": "factory/forklift-rig.glb",
+    "rawSize": 1816496,
+    "optSize": 718312,
+    "animNames": [
+      "Take 001"
+    ],
+    "nodeNames": [
+      "ForkLift_lambert1_0",
+      "ForkLift_DetailMaterial_0",
+      "FLWheel_DetailMaterial_0",
+      "FRWheel_DetailMaterial_0",
+      "BRWheel_DetailMaterial_0",
+      "BLWheel_DetailMaterial_0",
+      "Mast_lambert1_0",
+      "Mast_DetailMaterial_0",
+      "LiftBack_lambert1_0",
+      "Fork_R_lambert1_0",
+      "Fork_L_lambert1_0",
+      "Skeleton",
+      "Root_00",
+      "VisWheel_FL_01",
+      "VisWheel_FR_02"
+    ]
+  },
+  {
+    "out": "factory/conveyor.glb",
+    "rawSize": 372776,
+    "optSize": 110484,
+    "animNames": [
+      "All Animations"
+    ],
+    "nodeNames": [
+      "unnamed",
+      "pCylinder85_3",
+      "unnamed",
+      "pCylinder84_4",
+      "unnamed",
+      "pCylinder83_5",
+      "unnamed",
+      "pCylinder82_6",
+      "unnamed",
+      "pCylinder81_7",
+      "unnamed",
+      "pCylinder80_8",
+      "unnamed",
+      "pCylinder79_9",
+      "unnamed"
+    ]
+  },
+  {
+    "out": "factory/robot-arm.glb",
+    "rawSize": 40411360,
+    "optSize": 805892,
+    "animNames": [
+      "Root|RootAction"
+    ],
+    "nodeNames": [
+      "Base_RobotArm_0",
+      "RootNode_31_placement",
+      "RootNode_31",
+      "RobotArnParent_1",
+      "Base_0",
+      "Arm3_RobotArm_0",
+      "Root_29",
+      "Arm3_9_placement",
+      "Arm3_9",
+      "WeldingTool_RobotArm_0",
+      "WeldingTool_8",
+      "Connector_RobotArm_0",
+      "Connector_12_placement",
+      "Connector_12",
+      "Arm2_RobotArm_0"
+    ]
+  },
+  {
+    "out": "iot/arduino-uno-r3.glb",
+    "rawSize": 40535160,
+    "optSize": 1019792,
+    "animNames": [],
+    "nodeNames": [
+      "unnamed",
+      "Sketchfab_model"
+    ]
+  },
+  {
+    "out": "iot/esp32-wroom-v2.glb",
+    "rawSize": 2730760,
+    "optSize": 138932,
+    "animNames": [],
+    "nodeNames": [
+      "Cube.025_ESP_0",
+      "Cube.025_ESP SIDE_0",
+      "Sketchfab_model"
+    ]
+  },
+  {
+    "out": "iot/pir-zeyad.glb",
+    "rawSize": 181688,
+    "optSize": 108820,
+    "animNames": [],
+    "nodeNames": [
+      "Material2",
+      "Material2",
+      "Material2",
+      "Material2",
+      "Material2",
+      "Material3",
+      "Material2",
+      "Material2",
+      "Material2",
+      "Material2",
+      "Material3",
+      "Sketchfab_model"
+    ]
+  },
+  {
+    "out": "iot/mq2.glb",
+    "rawSize": 12575760,
+    "optSize": 755804,
+    "animNames": [],
+    "nodeNames": [
+      "unnamed",
+      "Material_001-material",
+      "Metal_059-material",
+      "Material_213-material",
+      "metal_023-material",
+      "cor_chip_001-material",
+      "resistor_marron_001-material",
+      "vidro_034-material",
+      "GRADE_GAS_001-material",
+      "GRADE_GAS_001-material",
+      "plastico_Azul_001-material",
+      "plastico_branco_016-material",
+      "BRANCO_005-material",
+      "plastico_preto_049-material",
+      "Material-material"
+    ]
+  },
+  {
+    "out": "iot/solar-rivetech.glb",
+    "rawSize": 8607880,
+    "optSize": 133460,
+    "animNames": [],
+    "nodeNames": [
+      "SolarPanel_SolarPanel_0",
+      "Sketchfab_model"
+    ]
+  },
+  {
+    "out": "iot/battery-18650.glb",
+    "rawSize": 542304,
+    "optSize": 318640,
+    "animNames": [],
+    "nodeNames": [
+      "unnamed",
+      "unnamed",
+      "unnamed",
+      "unnamed",
+      "Sketchfab_model"
+    ]
+  },
+  {
+    "out": "iot/water-pump.glb",
+    "rawSize": 9546248,
+    "optSize": 700488,
+    "animNames": [],
+    "nodeNames": [
+      "pCube10_lambert1_0",
+      "pCylinder18_lambert1_0",
+      "pCylinder19_lambert1_0",
+      "polySurface107_lambert1_0",
+      "polySurface109_lambert1_0",
+      "pDisc5_lambert1_0",
+      "polySurface111_lambert1_0",
+      "polySurface110_lambert1_0",
+      "polySurface106_lambert1_0",
+      "polySurface103_lambert1_0",
+      "polySurface105_lambert1_0",
+      "polySurface101_lambert1_0",
+      "polySurface112_lambert1_0",
+      "polySurface125_lambert1_0",
+      "Sketchfab_model"
+    ]
+  },
+  {
+    "out": "iot/relay-soper.glb",
+    "rawSize": 7508300,
+    "optSize": 7469844,
+    "animNames": [],
+    "nodeNames": [
+      "unnamed",
+      "unnamed",
+      "unnamed",
+      "unnamed",
+      "unnamed",
+      "unnamed",
+      "unnamed",
+      "unnamed",
+      "unnamed",
+      "unnamed",
+      "unnamed",
+      "unnamed",
+      "unnamed",
+      "unnamed",
+      "unnamed"
+    ]
+  },
+  {
+    "out": "iot/servo-sg90.glb",
+    "rawSize": 30010432,
+    "optSize": 18995628,
+    "animNames": [],
+    "nodeNames": [
+      "PlasticoPreto_007-material",
+      "Laranja_Fio_009-material",
+      "jumper_marrom01_002-material",
+      "Jumper_Vermelho_002-material",
+      "unnamed",
+      "jumper_marrom01_002-material",
+      "None_004-material",
+      "None_004-material",
+      "None_004-material",
+      "aluminio_002-material",
+      "aluminio_002-material",
+      "aluminio_002-material",
+      "aluminio_002-material",
+      "aluminio_002-material",
+      "preto_ship_003-material"
+    ]
+  },
+  {
+    "out": "iot/server-v2.glb",
+    "rawSize": 1890604,
+    "optSize": 115572,
+    "animNames": [],
+    "nodeNames": [
+      "unnamed",
+      "unnamed",
+      "unnamed",
+      "Sketchfab_model"
+    ]
+  },
+  {
+    "out": "iot/thermostat-ecobee.glb",
+    "rawSize": 494052,
+    "optSize": 300740,
+    "animNames": [],
+    "nodeNames": [
+      "unnamed",
+      "unnamed",
+      "unnamed",
+      "unnamed",
+      "unnamed",
+      "unnamed",
+      "Sketchfab_model"
+    ]
+  },
+  {
+    "out": "street/street-light.glb",
+    "rawSize": 4252648,
+    "optSize": 84900,
+    "animNames": [],
+    "nodeNames": [
+      "unnamed",
+      "Sketchfab_model"
+    ]
+  },
+  {
+    "out": "street/lamppost-cctv.glb",
+    "rawSize": 1825440,
+    "optSize": 923076,
+    "animNames": [],
+    "nodeNames": [
+      "camera01_camera_0",
+      "camera01_lock_0",
+      "camera01_glass_0",
+      "camera02_camera_0",
+      "camera02_lock_0",
+      "camera02_pin1.013_0",
+      "camera02_glass_0",
+      "camera03_camera_0",
+      "camera03_lock_0",
+      "camera03_pin1.013_0",
+      "camera03_glass_0",
+      "camera04_camera_0",
+      "camera04_lock_0",
+      "camera04_pin1.013_0",
+      "camera04_glass_0"
+    ]
+  }
+]

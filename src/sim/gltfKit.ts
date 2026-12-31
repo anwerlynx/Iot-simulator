@@ -3,9 +3,15 @@ import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import type { ComponentKind } from '../types/sim';
 
 const loader = new GLTFLoader();
-const cache = new Map<string, Promise<THREE.Group | null>>();
 
-export function loadGlb(url: string): Promise<THREE.Group | null> {
+export interface LoadedGlb {
+  scene: THREE.Group;
+  animations: THREE.AnimationClip[];
+}
+
+const cache = new Map<string, Promise<LoadedGlb | null>>();
+
+export function loadGlbFull(url: string): Promise<LoadedGlb | null> {
   if (!cache.has(url)) {
     cache.set(
       url,
@@ -20,7 +26,7 @@ export function loadGlb(url: string): Promise<THREE.Group | null> {
                 obj.receiveShadow = true;
               }
             });
-            resolve(root);
+            resolve({ scene: root, animations: gltf.animations || [] });
           },
           undefined,
           () => resolve(null)
@@ -29,6 +35,11 @@ export function loadGlb(url: string): Promise<THREE.Group | null> {
     );
   }
   return cache.get(url)!;
+}
+
+export async function loadGlb(url: string): Promise<THREE.Group | null> {
+  const res = await loadGlbFull(url);
+  return res ? res.scene : null;
 }
 
 export function normalizeModel(
@@ -67,23 +78,22 @@ export function normalizeModel(
 export async function loadHeroGlbForKind(kind: ComponentKind): Promise<THREE.Group | null> {
   if (kind === 'esp32') {
     const [board, bb] = await Promise.all([
-      loadGlb('./models/esp32-wroom.glb'),
+      loadGlb('./models/iot/esp32-wroom-v2.glb'),
       loadGlb('./models/breadboard-low.glb'),
     ]);
-    if (!board) return null;
+    const b = board || (await loadGlb('./models/esp32-wroom.glb'));
+    if (!b) return null;
     const grp = new THREE.Group();
-    if (bb) {
-      grp.add(normalizeModel(bb, 1.9, 0));
-    }
-    grp.add(normalizeModel(board, 1.45, bb ? 0.14 : 0.05));
+    if (bb) grp.add(normalizeModel(bb, 1.9, 0));
+    grp.add(normalizeModel(b, 1.45, bb ? 0.14 : 0.05));
     return grp;
   }
 
   if (kind === 'arduino') {
-    const m = await loadGlb('./models/iot/arduino-uno.glb');
-    if (m) return normalizeModel(m, 1.7, 0.05);
-    const fallback = await loadGlb('./models/esp32-mini.glb');
-    return fallback ? normalizeModel(fallback, 1.5, 0.05) : null;
+    const m =
+      (await loadGlb('./models/iot/arduino-uno-r3.glb')) ||
+      (await loadGlb('./models/iot/arduino-uno.glb'));
+    return m ? normalizeModel(m, 1.75, 0.05) : null;
   }
 
   if (kind === 'raspberry_pi') {
@@ -97,8 +107,10 @@ export async function loadHeroGlbForKind(kind: ComponentKind): Promise<THREE.Gro
   }
 
   if (kind === 'motion_sensor') {
-    const m = await loadGlb('./models/iot/pir-am312.glb');
-    return m ? normalizeModel(m, 1.15, 0.12) : null;
+    const m =
+      (await loadGlb('./models/iot/pir-zeyad.glb')) ||
+      (await loadGlb('./models/iot/pir-am312.glb'));
+    return m ? normalizeModel(m, 1.2, 0.12) : null;
   }
 
   if (kind === 'vehicle_sensor') {
@@ -107,7 +119,9 @@ export async function loadHeroGlbForKind(kind: ComponentKind): Promise<THREE.Gro
   }
 
   if (kind === 'vibration_sensor') {
-    const m = await loadGlb('./models/iot/mq135.glb');
+    const m =
+      (await loadGlb('./models/iot/mq2.glb')) ||
+      (await loadGlb('./models/iot/mq135.glb'));
     return m ? normalizeModel(m, 1.25, 0.08) : null;
   }
 
@@ -149,14 +163,16 @@ export async function loadHeroGlbForKind(kind: ComponentKind): Promise<THREE.Gro
 
   if (kind === 'thermostat') {
     const m =
-      (await loadGlb('./models/iot/thermometer-display.glb')) ||
+      (await loadGlb('./models/iot/thermostat-ecobee.glb')) ||
       (await loadGlb('./models/oled-0.96-i2c.glb'));
-    return m ? normalizeModel(m, 1.2, 0.5) : null;
+    return m ? normalizeModel(m, 1.15, 0.5) : null;
   }
 
   if (kind === 'pump') {
-    const m = await loadGlb('./models/motor.glb');
-    return m ? normalizeModel(m, 1.3, 0.05) : null;
+    const m =
+      (await loadGlb('./models/iot/water-pump.glb')) ||
+      (await loadGlb('./models/motor.glb'));
+    return m ? normalizeModel(m, 1.4, 0.05) : null;
   }
 
   if (kind === 'gateway' || kind === 'zigbee_router') {
@@ -165,7 +181,9 @@ export async function loadHeroGlbForKind(kind: ComponentKind): Promise<THREE.Gro
   }
 
   if (kind === 'solar_panel') {
-    const m = await loadGlb('./models/iot/solar-panel.glb');
+    const m =
+      (await loadGlb('./models/iot/solar-rivetech.glb')) ||
+      (await loadGlb('./models/iot/solar-panel.glb'));
     if (!m) return null;
     const grp = new THREE.Group();
     const stand = new THREE.Mesh(
@@ -180,8 +198,10 @@ export async function loadHeroGlbForKind(kind: ComponentKind): Promise<THREE.Gro
   }
 
   if (kind === 'battery') {
-    const m = await loadGlb('./models/iot/battery-pack.glb');
-    return m ? normalizeModel(m, 1.3, 0.05) : null;
+    const m =
+      (await loadGlb('./models/iot/battery-18650.glb')) ||
+      (await loadGlb('./models/iot/battery-pack.glb'));
+    return m ? normalizeModel(m, 1.25, 0.05) : null;
   }
 
   if (kind === 'smart_bulb') {
@@ -190,7 +210,9 @@ export async function loadHeroGlbForKind(kind: ComponentKind): Promise<THREE.Gro
   }
 
   if (kind === 'cloud') {
-    const m = await loadGlb('./models/iot/server-rack.glb');
+    const m =
+      (await loadGlb('./models/iot/server-v2.glb')) ||
+      (await loadGlb('./models/iot/server-rack.glb'));
     return m ? normalizeModel(m, 2.3, 3.6, { matchAxis: 'y' }) : null;
   }
 
@@ -200,7 +222,9 @@ export async function loadHeroGlbForKind(kind: ComponentKind): Promise<THREE.Gro
   }
 
   if (kind === 'street_pole') {
-    const m = await loadGlb('./models/street/simple-lamp.glb');
+    const m =
+      (await loadGlb('./models/street/street-light.glb')) ||
+      (await loadGlb('./models/street/simple-lamp.glb'));
     return m ? normalizeModel(m, 3.9, 0, { matchAxis: 'y' }) : null;
   }
 
@@ -208,6 +232,8 @@ export async function loadHeroGlbForKind(kind: ComponentKind): Promise<THREE.Gro
 }
 
 export async function loadEsp32WroomGlb(): Promise<THREE.Group | null> {
-  const m = await loadGlb('./models/esp32-wroom.glb');
+  const m =
+    (await loadGlb('./models/iot/esp32-wroom-v2.glb')) ||
+    (await loadGlb('./models/esp32-wroom.glb'));
   return m ? normalizeModel(m, 2.2, 0) : null;
 }

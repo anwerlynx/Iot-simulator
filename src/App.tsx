@@ -458,7 +458,7 @@ export const App: React.FC = () => {
 
   const handlePlaceAt = useCallback(
     (kind: ComponentKind, x: number, z: number, replaceId?: string) => {
-      const check = validatePlacement(kind, x, z, envId);
+      const check = validatePlacement(kind, x, z, envId, nodes);
       if (!check.ok) {
         setSparkBurst({ id: Date.now(), x, y: 0, z });
         showToast('error', check.errorAr ?? 'مكان غير مناسب!');
@@ -510,22 +510,52 @@ export const App: React.FC = () => {
 
   const handleTidy = () => {
     pushHistory(nodes, links);
-    const updated = [...nodes];
-    for (let i = 0; i < updated.length; i++) {
-      for (let j = i + 1; j < updated.length; j++) {
-        const d = distance2D(updated[i], updated[j]);
-        if (d < 2.6) {
-          const angle = (j * 1.1) % (Math.PI * 2);
-          updated[j] = {
-            ...updated[j],
-            x: Math.max(-16, Math.min(16, Math.round((updated[j].x + Math.cos(angle) * 2.8) * 2) / 2)),
-            z: Math.max(-12, Math.min(12, Math.round((updated[j].z + Math.sin(angle) * 2.8) * 2) / 2)),
-          };
+    const updated = nodes.map((n) => ({
+      ...n,
+      x: Math.max(-15, Math.min(15, Math.round(n.x * 2) / 2)),
+      z: Math.max(-11, Math.min(11, Math.round(n.z * 2) / 2)),
+    }));
+    // Separate any nodes closer than 2.8m
+    for (let pass = 0; pass < 3; pass++) {
+      for (let i = 0; i < updated.length; i++) {
+        for (let j = i + 1; j < updated.length; j++) {
+          const d = distance2D(updated[i], updated[j]);
+          if (d < 2.8) {
+            const dx = updated[j].x - updated[i].x;
+            const dz = updated[j].z - updated[i].z;
+            const angle = d > 0.05 ? Math.atan2(dz, dx) : (j * 1.1) % (Math.PI * 2);
+            updated[j] = {
+              ...updated[j],
+              x: Math.max(-15, Math.min(15, Math.round((updated[i].x + Math.cos(angle) * 3.0) * 2) / 2)),
+              z: Math.max(-11, Math.min(11, Math.round((updated[i].z + Math.sin(angle) * 3.0) * 2) / 2)),
+            };
+          }
         }
       }
     }
     setNodes(updated);
-    showToast('success', 'تم ترتيب القطع المتداخلة بدون قطع أي وصلة');
+    showToast('success', 'تم ترتيب القطع ومحاذاة الشبكة بدون قطع أي وصلة');
+  };
+
+  const handleResetAll = () => {
+    try {
+      localStorage.removeItem(STORAGE_KEY);
+    } catch {
+      // ignore
+    }
+    setCompletedMissions([]);
+    setLogs([]);
+    setNodes(ENVIRONMENTS[envId].starterNodes);
+    setLinks(ENVIRONMENTS[envId].starterLinks);
+    setSelectedId(null);
+    setDetailsOpenId(null);
+    setConnectFromId(null);
+    setPendingPlaceKind(null);
+    setInternetCut(false);
+    setHadOutage(false);
+    setFeedback(null);
+    setActiveConcept(null);
+    showToast('info', 'تمت إعادة ضبط المحاكاة والبيئة بالكامل');
   };
 
   const handleDoItForMe = () => {
@@ -732,12 +762,24 @@ export const App: React.FC = () => {
               رتّب
             </button>
 
-            <button onClick={() => setShowPhone(true)} className="px-2.5 py-1.5 rounded-xl font-bold text-sky-600 hover:bg-black/10 flex items-center gap-1 shrink-0">
+            <button
+              onClick={() => {
+                setShowPhone((v) => !v);
+                setShowEnergy(false);
+              }}
+              className="px-2.5 py-1.5 rounded-xl font-bold text-sky-600 hover:bg-black/10 flex items-center gap-1 shrink-0"
+            >
               <Smartphone className="w-4 h-4" />
               الموبايل
             </button>
 
-            <button onClick={() => setShowEnergy(true)} className="px-2.5 py-1.5 rounded-xl font-bold text-amber-600 hover:bg-black/10 flex items-center gap-1 shrink-0">
+            <button
+              onClick={() => {
+                setShowEnergy((v) => !v);
+                setShowPhone(false);
+              }}
+              className="px-2.5 py-1.5 rounded-xl font-bold text-amber-600 hover:bg-black/10 flex items-center gap-1 shrink-0"
+            >
               <Zap className="w-4 h-4" />
               الطاقة
             </button>
@@ -751,7 +793,14 @@ export const App: React.FC = () => {
               <Info className="w-4 h-4" />
             </button>
 
-            <button onClick={() => setShowLog((v) => !v)} className="p-1.5 rounded-xl hover:bg-black/10" title="سجل الأحداث">
+            <button
+              onClick={() => {
+                setShowLog((v) => !v);
+                setDetailsOpenId(null);
+              }}
+              className="p-1.5 rounded-xl hover:bg-black/10"
+              title="سجل الأحداث"
+            >
               <ScrollText className="w-4 h-4" />
             </button>
             <button onClick={handleUndo} className="p-1.5 rounded-xl hover:bg-black/10" title="تراجع Ctrl+Z">
@@ -760,7 +809,7 @@ export const App: React.FC = () => {
             <button onClick={handleRedo} className="p-1.5 rounded-xl hover:bg-black/10" title="إعادة Ctrl+Y">
               <Redo2 className="w-4 h-4" />
             </button>
-            <button onClick={() => handleSwitchEnv(envId)} className="p-1.5 rounded-xl hover:bg-black/10" title="إعادة ضبط">
+            <button onClick={handleResetAll} className="p-1.5 rounded-xl hover:bg-black/10" title="إعادة ضبط">
               <RotateCcw className="w-4 h-4" />
             </button>
             <button
@@ -920,6 +969,8 @@ export const App: React.FC = () => {
         <DetailsPanel
           node={detailsNode}
           allNodes={evaluatedNodes}
+          links={evaluatedLinks}
+          connectedActuatorIds={journey.connectedActuatorIds}
           isLight={isLight}
           onClose={() => setDetailsOpenId(null)}
           onUpdate={(id, patch) => {
@@ -1031,7 +1082,14 @@ export const App: React.FC = () => {
         />
       )}
 
-      {showEnergy && <EnergyDashboard nodes={evaluatedNodes} onClose={() => setShowEnergy(false)} />}
+      {showEnergy && (
+        <EnergyDashboard
+          nodes={evaluatedNodes}
+          links={evaluatedLinks}
+          connectedActuatorIds={journey.connectedActuatorIds}
+          onClose={() => setShowEnergy(false)}
+        />
+      )}
 
       {showMissions && (
         <MissionsModal
