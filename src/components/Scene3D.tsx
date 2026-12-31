@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { CATALOG } from '../data/catalog';
@@ -539,10 +539,28 @@ export const Scene3D: React.FC<Scene3DProps> = ({
     };
   }, []);
 
+  const [terrainTick, setTerrainTick] = useState(0);
+
+  const getSurfaceY = useCallback((x: number, z: number): number => {
+    const envGroup = envGroupRef.current;
+    if (!envGroup) return 0;
+    const terrain = envGroup.children.find((c) => c.userData.isTerrain);
+    if (!terrain) return 0;
+    const ray = new THREE.Raycaster(new THREE.Vector3(x, 30, z), new THREE.Vector3(0, -1, 0));
+    const hits = ray.intersectObject(terrain, true);
+    if (hits.length > 0) {
+      const y = hits[0].point.y;
+      if (y > -1.0 && y < 3.5) return y + 0.04;
+    }
+    return 0;
+  }, []);
+
   // Build environment on envId change
   useEffect(() => {
     if (!envGroupRef.current || !sceneRef.current) return;
-    envHandlesRef.current = buildEnvironment(envId, envGroupRef.current, sceneRef.current);
+    envHandlesRef.current = buildEnvironment(envId, envGroupRef.current, sceneRef.current, () => {
+      setTerrainTick((t) => t + 1);
+    });
   }, [envId]);
 
   // Sync nodes, bulb/street-pole lights, and soft coverage gradient
@@ -567,7 +585,8 @@ export const Scene3D: React.FC<Scene3DProps> = ({
         nodeGroup.add(mesh);
         nodeMeshMapRef.current.set(n.id, mesh);
       }
-      mesh.position.set(n.x, n.y, n.z);
+      const surfY = getSurfaceY(n.x, n.z);
+      mesh.position.set(n.x, n.y + surfY, n.z);
 
       const isActuatorConnected = connectedActuatorIds.includes(n.id);
       const isOn = n.hasPower && !n.isFailed && isActuatorConnected && n.actuatorOn;
@@ -701,7 +720,7 @@ export const Scene3D: React.FC<Scene3DProps> = ({
         tex.needsUpdate = true;
       }
     }
-  }, [nodes, links, selectedId, connectFromId, showCoverage, mode, envId, internetCut, connectedActuatorIds]);
+  }, [nodes, links, selectedId, connectFromId, showCoverage, mode, envId, internetCut, connectedActuatorIds, terrainTick, getSurfaceY]);
 
   // Sync thicker glowing links & protocol-colored packet pulses
   useEffect(() => {

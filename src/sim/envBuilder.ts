@@ -27,7 +27,8 @@ export interface EnvHandles {
 export function buildEnvironment(
   _envId: EnvId,
   envGroup: THREE.Group,
-  scene: THREE.Scene
+  scene: THREE.Scene,
+  onEnvReady?: () => void
 ): EnvHandles {
   while (envGroup.children.length > 0) envGroup.remove(envGroup.children[0]);
 
@@ -69,15 +70,16 @@ export function buildEnvironment(
 
   const token = ++envBuildSeq;
   envGroup.userData.buildToken = token;
-  void loadFarmModel(envGroup, token);
+  void loadFarmModel(envGroup, token, onEnvReady);
 
   return handles;
 }
 
-async function loadFarmModel(envGroup: THREE.Group, token: number) {
+async function loadFarmModel(envGroup: THREE.Group, token: number, onEnvReady?: () => void) {
   const loaded = await loadGlbFull('./models/farm/low-poly-farm.glb');
   if (!loaded || envGroup.userData.buildToken !== token) return;
   const farm = normalizeModel(loaded.scene, 40, 0);
+  farm.userData.isTerrain = true;
   farm.updateMatrixWorld(true);
   const ray = new THREE.Raycaster(new THREE.Vector3(-4, 50, 2), new THREE.Vector3(0, -1, 0));
   const hits = ray.intersectObject(farm, true);
@@ -85,4 +87,5 @@ async function loadFarmModel(envGroup: THREE.Group, token: number) {
     farm.position.y -= hits[0].point.y;
   }
   envGroup.add(farm);
+  if (onEnvReady) onEnvReady();
 }

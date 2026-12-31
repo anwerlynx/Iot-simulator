@@ -75,6 +75,22 @@ export function normalizeModel(
   return wrapper;
 }
 
+function addStand(grp: THREE.Group, h = 0.55) {
+  const post = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.08, 0.12, h, 10),
+    new THREE.MeshStandardMaterial({ color: 0x334155, metalness: 0.5, roughness: 0.4 })
+  );
+  post.position.y = h / 2;
+  post.castShadow = true;
+  const plate = new THREE.Mesh(
+    new THREE.BoxGeometry(1.5, 0.08, 1.5),
+    new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.5 })
+  );
+  plate.position.y = h;
+  plate.castShadow = true;
+  grp.add(post, plate);
+}
+
 export async function loadHeroGlbForKind(kind: ComponentKind): Promise<THREE.Group | null> {
   if (kind === 'esp32') {
     const [board, bb] = await Promise.all([
@@ -84,8 +100,9 @@ export async function loadHeroGlbForKind(kind: ComponentKind): Promise<THREE.Gro
     const b = board || (await loadGlb('./models/esp32-wroom.glb'));
     if (!b) return null;
     const grp = new THREE.Group();
-    if (bb) grp.add(normalizeModel(bb, 1.9, 0));
-    grp.add(normalizeModel(b, 1.45, bb ? 0.14 : 0.05));
+    addStand(grp, 0.55);
+    if (bb) grp.add(normalizeModel(bb, 1.9, 0.59));
+    grp.add(normalizeModel(b, 1.45, bb ? 0.73 : 0.64));
     return grp;
   }
 
@@ -93,17 +110,35 @@ export async function loadHeroGlbForKind(kind: ComponentKind): Promise<THREE.Gro
     const m =
       (await loadGlb('./models/iot/arduino-uno-r3.glb')) ||
       (await loadGlb('./models/iot/arduino-uno.glb'));
-    return m ? normalizeModel(m, 1.75, 0.05) : null;
+    if (!m) return null;
+    const grp = new THREE.Group();
+    addStand(grp, 0.55);
+    grp.add(normalizeModel(m, 1.75, 0.6));
+    return grp;
   }
 
   if (kind === 'raspberry_pi') {
     const m = await loadGlb('./models/iot/raspberry-pi.glb');
-    return m ? normalizeModel(m, 1.7, 0.05) : null;
+    if (!m) return null;
+    const grp = new THREE.Group();
+    addStand(grp, 0.55);
+    grp.add(normalizeModel(m, 1.7, 0.6));
+    return grp;
   }
 
   if (kind === 'temp_sensor') {
     const m = await loadGlb('./models/iot/dht22.glb');
-    return m ? normalizeModel(m, 1.25, 0.1) : null;
+    if (!m) return null;
+    const grp = new THREE.Group();
+    const post = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.05, 0.07, 0.9, 10),
+      new THREE.MeshStandardMaterial({ color: 0x475569, metalness: 0.5 })
+    );
+    post.position.y = 0.45;
+    post.castShadow = true;
+    grp.add(post);
+    grp.add(normalizeModel(m, 1.25, 0.9));
+    return grp;
   }
 
   if (kind === 'motion_sensor') {
@@ -177,7 +212,11 @@ export async function loadHeroGlbForKind(kind: ComponentKind): Promise<THREE.Gro
 
   if (kind === 'gateway' || kind === 'zigbee_router') {
     const m = await loadGlb('./models/iot/router.glb');
-    return m ? normalizeModel(m, 1.55, 0.05) : null;
+    if (!m) return null;
+    const grp = new THREE.Group();
+    addStand(grp, 0.75);
+    grp.add(normalizeModel(m, 1.55, 0.8));
+    return grp;
   }
 
   if (kind === 'solar_panel') {
