@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { X, Cpu, Zap, Cable, RotateCcw } from 'lucide-react';
 import { CATALOG } from '../data/catalog';
+import { loadEsp32WroomGlb } from '../sim/gltfKit';
 import { createPcbTexture } from '../sim/textures';
 import type { ComponentKind, SimNode } from '../types/sim';
 
@@ -250,6 +251,14 @@ export const InsideView: React.FC<InsideViewProps> = ({ node, onClose }) => {
       );
       usb.position.set(0, 0.2, 1.18);
       scene.add(shield, usb);
+
+      if (node.kind === 'esp32') {
+        void loadEsp32WroomGlb().then((glb) => {
+          if (!glb) return;
+          scene.remove(pcb, shield, usb);
+          scene.add(glb);
+        });
+      }
     }
 
     const rightMod = new THREE.Mesh(

@@ -4,6 +4,7 @@ import path from 'node:path';
 const root = process.cwd();
 const distDir = path.join(root, 'dist');
 const rootAssets = path.join(root, 'assets');
+const rootModels = path.join(root, 'models');
 
 // Remove old hashed JS/CSS in root assets while keeping img-*.js
 if (fs.existsSync(rootAssets)) {
@@ -25,4 +26,12 @@ if (fs.existsSync(distAssets)) {
   }
 }
 
-console.log('Synced dist/ to repo root (index.html + assets/).');
+const distModels = path.join(distDir, 'models');
+if (fs.existsSync(distModels)) {
+  fs.mkdirSync(rootModels, { recursive: true });
+  for (const f of fs.readdirSync(distModels)) {
+    fs.copyFileSync(path.join(distModels, f), path.join(rootModels, f));
+  }
+}
+
+console.log('Synced dist/ to repo root (index.html + assets/ + models/).');

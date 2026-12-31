@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { createPcbTexture, createSolarTexture } from './textures';
+import { loadHeroGlbForKind } from './gltfKit';
 import type { ComponentKind } from '../types/sim';
 
 let cachedPcbTex: THREE.CanvasTexture | null = null;
@@ -430,6 +431,15 @@ export function buildHeroModel(kind: ComponentKind): THREE.Group {
   ring.position.y = 0.06;
   ring.name = 'select_ring';
   g.add(ring);
+
+  // Upgrade with real CAD GLB model if available
+  void loadHeroGlbForKind(kind).then((glbGroup) => {
+    if (!glbGroup) return;
+    // Remove procedural body meshes while preserving status_led and select_ring
+    const toRemove = g.children.filter((c) => c.name !== 'status_led' && c.name !== 'select_ring');
+    for (const c of toRemove) g.remove(c);
+    g.add(glbGroup);
+  });
 
   return g;
 }
