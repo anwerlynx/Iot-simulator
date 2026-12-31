@@ -617,56 +617,51 @@ export function evaluateSimulation(
 
   const activePaths: string[][] = [];
 
-  // BFS from each sensor to see how far data gets
-  // Note: sensors with built-in controller (like street_pole, camera, thermostat) count as both sensor & controller
+  // Run BFS independently per sensor so multiple sensors sharing a board/gateway all reach Phone
   const reachedNodes = new Set<string>();
-  const bfsQ: { id: string; path: string[] }[] = [];
 
   for (const s of sensors) {
     reachedNodes.add(s.id);
-    bfsQ.push({ id: s.id, path: [s.id] });
     if (CATALOG[s.kind].isController) {
       reachedController = true;
     }
-  }
+    const localVisited = new Set<string>([s.id]);
+    const bfsQ: { id: string; path: string[] }[] = [{ id: s.id, path: [s.id] }];
 
-  // Helper: can node relay data?
-  // Sensors pass to Controllers. Controllers pass over Wireless/Mesh (via Gateway or canRelayMesh) to Gateway.
-  while (bfsQ.length > 0) {
-    const { id, path } = bfsQ.shift()!;
-    const cur = nodeMap.get(id)!;
+    while (bfsQ.length > 0) {
+      const { id, path } = bfsQ.shift()!;
+      const cur = nodeMap.get(id)!;
 
-    for (const nxtId of adj.get(id) ?? []) {
-      if (path.includes(nxtId)) continue;
-      const nxt = nodeMap.get(nxtId)!;
-      const nxtCat = CATALOG[nxt.kind];
+      for (const nxtId of adj.get(id) ?? []) {
+        if (path.includes(nxtId)) continue;
+        const nxt = nodeMap.get(nxtId)!;
+        const nxtCat = CATALOG[nxt.kind];
 
-      // End device cannot relay from another controller/sensor if it's just a relay hop
-      // (a sensor directly wired to an end device is fine, but an end device cannot relay another wireless node's packet)
-      const link = updatedLinks.find(
-        (l) => l.active && ((l.fromId === id && l.toId === nxtId) || (l.toId === id && l.fromId === nxtId))
-      );
-      if (!link || link.linkType === 'wired_power') continue;
+        const link = updatedLinks.find(
+          (l) => l.active && ((l.fromId === id && l.toId === nxtId) || (l.toId === id && l.fromId === nxtId))
+        );
+        if (!link || link.linkType === 'wired_power') continue;
 
-      if (cur.kind === 'zigbee_end' && ['zigbee', 'wifi', 'ble'].includes(link.linkType) && !nxtCat.isGateway) {
-        continue; // End device doesn't relay wireless packets to peers
-      }
+        if (cur.kind === 'zigbee_end' && ['zigbee', 'wifi', 'ble'].includes(link.linkType) && !nxtCat.isGateway) {
+          continue;
+        }
 
-      if (nxtCat.isController) reachedController = true;
-      if (['zigbee', 'wifi', 'ble', 'nfc', 'cellular'].includes(link.linkType)) reachedWireless = true;
-      if (nxtCat.isGateway) reachedGateway = true;
-      if (nxtCat.isCloud) reachedCloud = true;
-      if (nxtCat.isPhone) {
-        reachedPhone = true;
-        activePaths.push([...path, nxtId]);
-      }
-      if (nxtCat.isActuator) reachedActuator = true;
+        if (nxtCat.isController) reachedController = true;
+        if (['zigbee', 'wifi', 'ble', 'nfc', 'cellular'].includes(link.linkType)) reachedWireless = true;
+        if (nxtCat.isGateway) reachedGateway = true;
+        if (nxtCat.isCloud) reachedCloud = true;
+        if (nxtCat.isPhone) {
+          reachedPhone = true;
+          activePaths.push([...path, nxtId]);
+        }
+        if (nxtCat.isActuator) reachedActuator = true;
 
-      if (!reachedNodes.has(nxtId)) {
         reachedNodes.add(nxtId);
-        // Only continue traversing through controllers, routers, gateways, clouds
-        if (nxtCat.isController || nxtCat.canRelayMesh || nxtCat.isGateway || nxtCat.isCloud) {
-          bfsQ.push({ id: nxtId, path: [...path, nxtId] });
+        if (!localVisited.has(nxtId)) {
+          localVisited.add(nxtId);
+          if (nxtCat.isController || nxtCat.canRelayMesh || nxtCat.isGateway || nxtCat.isCloud) {
+            bfsQ.push({ id: nxtId, path: [...path, nxtId] });
+          }
         }
       }
     }
