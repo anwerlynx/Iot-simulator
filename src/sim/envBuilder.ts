@@ -77,6 +77,12 @@ export function buildEnvironment(
 async function loadFarmModel(envGroup: THREE.Group, token: number) {
   const loaded = await loadGlbFull('./models/farm/low-poly-farm.glb');
   if (!loaded || envGroup.userData.buildToken !== token) return;
-  const farm = normalizeModel(loaded.scene, 40, -1.1);
+  const farm = normalizeModel(loaded.scene, 40, 0);
+  farm.updateMatrixWorld(true);
+  const ray = new THREE.Raycaster(new THREE.Vector3(-4, 50, 2), new THREE.Vector3(0, -1, 0));
+  const hits = ray.intersectObject(farm, true);
+  if (hits.length > 0) {
+    farm.position.y -= hits[0].point.y;
+  }
   envGroup.add(farm);
 }
