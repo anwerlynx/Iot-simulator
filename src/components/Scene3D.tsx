@@ -382,25 +382,63 @@ export const Scene3D: React.FC<Scene3DProps> = ({
           mx.update(dt);
         }
 
-        // 1. Farm reactive world: water flow particles + soil darkening + crop greening
+        // 1. Farm reactive world: water flow + sprinklers + soil/plants + greenhouse fans + grow lights
         if (currEnv === 'farm') {
-          const valveOpen = currNodes.some((n) => n.kind === 'valve' && n.actuatorOn && !n.isFailed);
+          const connectedActs = new Set(propsRef.current.connectedActuatorIds);
+          const waterOn = currNodes.some(
+            (n) =>
+              (n.kind === 'valve' || n.kind === 'pump') &&
+              n.actuatorOn &&
+              n.hasPower &&
+              !n.isFailed &&
+              connectedActs.has(n.id)
+          );
+          const fanOn = currNodes.some(
+            (n) =>
+              (n.kind === 'thermostat' || n.kind === 'relay') &&
+              n.actuatorOn &&
+              n.hasPower &&
+              !n.isFailed &&
+              connectedActs.has(n.id)
+          );
+          const lightsOn = currNodes.some(
+            (n) =>
+              n.kind === 'smart_bulb' &&
+              n.actuatorOn &&
+              n.hasPower &&
+              !n.isFailed &&
+              connectedActs.has(n.id)
+          );
           const soilSensors = currNodes.filter((n) => n.kind === 'soil_sensor');
 
           for (let i = 0; i < handles.waterParticles.length; i++) {
             const drop = handles.waterParticles[i];
-            drop.visible = valveOpen;
-            if (valveOpen) {
-              drop.position.x = -13 + ((elapsed * 4.5 + i * 1.4) % 19);
+            drop.visible = waterOn;
+            if (waterOn) {
+              drop.position.x = -13 + ((elapsed * 4.5 + i * 1.2) % 21);
             }
           }
 
+          for (const spr of handles.sprinklers) {
+            if (waterOn) spr.rotation.y += dt * 5.0;
+          }
+
+          for (const blade of handles.fanBlades) {
+            if (fanOn) blade.rotation.z += dt * 14.0;
+          }
+
+          for (const gl of handles.greenhouseLights) {
+            gl.light.intensity = lightsOn ? 2.8 : 0;
+            gl.cone.visible = lightsOn;
+            (gl.bulb.material as THREE.MeshStandardMaterial).emissiveIntensity = lightsOn ? 1.2 : 0;
+          }
+
           if (handles.tankWaterMesh) {
-            handles.tankWaterMesh.scale.y = valveOpen ? 0.8 + Math.sin(elapsed * 2) * 0.03 : 1.0;
+            handles.tankWaterMesh.scale.y = waterOn ? 0.8 + Math.sin(elapsed * 2) * 0.03 : 1.0;
           }
 
           for (const sm of handles.soilMats) {
-            const targetTex = valveOpen ? wetTexRef.current : dryTexRef.current;
+            const targetTex = waterOn ? wetTexRef.current : dryTexRef.current;
             if (targetTex && sm.mat.map !== targetTex) {
               sm.mat.map = targetTex;
               sm.mat.needsUpdate = true;
@@ -410,7 +448,7 @@ export const Scene3D: React.FC<Scene3DProps> = ({
           for (const p of handles.plants) {
             const bed = FARM_BEDS.find((b) => b.id === p.bedId);
             let moisture = 25;
-            if (valveOpen) moisture = 78;
+            if (waterOn) moisture = 78;
             else if (bed) {
               const nearest = soilSensors.find(
                 (s) => Math.abs(s.x - bed.x) < 3.5 && Math.abs(s.z - bed.z) < 3.0

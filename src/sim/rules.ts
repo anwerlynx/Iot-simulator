@@ -27,15 +27,19 @@ export function distance2D(a: { x: number; z: number }, b: { x: number; z: numbe
   return Math.hypot(dx, dz);
 }
 
-// Farm planting bed bounds matching Low Poly Farm (pumpkin patch + carrot patch)
+// Farm planting bed bounds (6 raised beds in 2x3 grid)
 export const FARM_BEDS = [
-  { id: 1, x: 7.0, z: 4.5, w: 14.5, d: 13.5 },
-  { id: 2, x: -11.5, z: 7.5, w: 8.5, d: 11.0 },
+  { id: 1, x: -7, z: -4, w: 4.2, d: 3.2 },
+  { id: 2, x: 0, z: -4, w: 4.2, d: 3.2 },
+  { id: 3, x: 7, z: -4, w: 4.2, d: 3.2 },
+  { id: 4, x: -7, z: 3, w: 4.2, d: 3.2 },
+  { id: 5, x: 0, z: 3, w: 4.2, d: 3.2 },
+  { id: 6, x: 7, z: 3, w: 4.2, d: 3.2 },
 ];
 
 export function isInsideFarmBed(x: number, z: number): boolean {
   return FARM_BEDS.some(
-    (b) => Math.abs(x - b.x) <= b.w / 2 && Math.abs(z - b.z) <= b.d / 2
+    (b) => Math.abs(x - b.x) <= b.w / 2 + 0.3 && Math.abs(z - b.z) <= b.d / 2 + 0.3
   );
 }
 
@@ -63,8 +67,8 @@ export function validatePlacement(
 
   if (envId === 'farm') {
     const inBed = isInsideFarmBed(x, z);
-    // Red barn & farmhouse area in the back
-    const inHouse = z < -4.5 && x < 4.0;
+    // Farmer's house is around x: -13.. -9, z: -13..-8
+    const inHouse = x < -9.5 && z < -8.5;
 
     if (kind === 'soil_sensor') {
       if (inHouse) {

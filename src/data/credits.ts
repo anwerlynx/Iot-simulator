@@ -9,7 +9,6 @@ export interface ModelCredit {
 }
 
 export const MODEL_CREDITS: ModelCredit[] = [
-  { id: 1, title: 'Low Poly Farm', author: 'BConnolly', url: 'https://sketchfab.com/3d-models/low-poly-farm-4ee929f6f461470f9e97f8f0e5c004e1', license: 'CC BY-NC', category: 'farm', file: 'models/farm/low-poly-farm.glb' },
   { id: 42, title: 'Arduino Uno R3, Elegoo', author: 'Lassi Kaukonen (@thesidekick)', url: 'https://sketchfab.com/3d-models/arduino-uno-r3-elegoo-69d58a27ae814b429e39b2c19d648cdd', license: 'CC BY', category: 'iot', file: 'models/iot/arduino-uno-r3.glb' },
   { id: 43, title: 'ESP32 WROOM 32 - Low Poly Photorealistic', author: 'wojteX (@wojteX)', url: 'https://sketchfab.com/3d-models/esp32-wroom-32-low-poly-photorealistic-af0851c326ef4cbaa42439f801acbe98', license: 'CC BY', category: 'iot', file: 'models/iot/esp32-wroom-v2.glb' },
   { id: 44, title: 'Raspberry Pi 3', author: 'JoSaCo', url: 'https://sketchfab.com/3d-models/raspberry-pi-3-2d308283fc0f4d27b81f17a2793c5c4d', license: 'CC BY', category: 'iot', file: 'models/iot/raspberry-pi.glb' },
